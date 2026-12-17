@@ -2,23 +2,31 @@
 rem IFC Import nach Allplan kopieren, ohne das Paket neu zu installieren. Einfach doppelklicken.
 rem Ohne PowerShell (keine Ausfuehrungsrichtlinie noetig); entpackt wird mit tar.exe aus Windows.
 rem
-rem Quelle: IFC-Import.allep neben dieser Datei (python allep_bauen.py), sonst ..\_output\IFC-Import.allep.
-rem Ziel:   der Usr-Ordner von Allplan aus allplan-pfad.txt neben dieser Datei:
-rem           Zeile 1  Usr-Ordner, z. B.  \\server\allplan_daten_2027\Usr\kuerzel
-rem           Zeile 2  (optional) Std-Ordner - dort werden nur alte Kopien von IFC Import geloescht,
-rem                    weil Allplan Skripte zuerst in Std sucht.
-rem         Fehlt die Datei, fragt das Skript nach dem Usr-Ordner und legt sie an.
+rem   ifc-nach-allplan.cmd        Usr (nur fuer dich): Paket IFC-Import.allep
+rem   ifc-nach-allplan.cmd Std    Std (fuer das ganze Buero): Paket IFC-Import_Std.allep;
+rem                               danach wird deine eigene Usr-Kopie entfernt (Std wird ohnehin zuerst geladen)
+rem
+rem Pakete: neben dieser Datei (python allep_bauen.py [--std]), sonst in ..\_output.
+rem Pfade aus allplan-pfad.txt neben dieser Datei:
+rem   Zeile 1  Usr-Ordner, z. B.  \\server\allplan_daten_2027\Usr\kuerzel
+rem   Zeile 2  Std-Ordner, z. B.  \\server\allplan_daten_2027\Std   (fuer Std noetig, sonst nur zur Pruefung)
+rem Fehlt die Datei, fragt das Skript nach dem Usr-Ordner und legt sie an.
+rem Ohne "Std" wird Std NIE veraendert: Ist IFC Import dort installiert, bricht das Skript ab.
 rem Angefasst werden nur die drei Ordner IfcImport (Library, PythonPartsScripts, PythonPartsActionbar).
 rem Allplan bitte vorher schliessen und danach neu starten.
 
 setlocal EnableDelayedExpansion
 set "HIER=%~dp0"
 set "PFADE=%HIER%allplan-pfad.txt"
-set "PAKET=%HIER%IFC-Import.allep"
-if not exist "%PAKET%" set "PAKET=%HIER%..\_output\IFC-Import.allep"
+set "MODUS=Usr"
+if /i "%~1"=="Std" set "MODUS=Std"
+set "PAKETNAME=IFC-Import.allep"
+if "%MODUS%"=="Std" set "PAKETNAME=IFC-Import_Std.allep"
+set "PAKET=%HIER%%PAKETNAME%"
+if not exist "%PAKET%" set "PAKET=%HIER%..\_output\%PAKETNAME%"
 if not exist "%PAKET%" (
-    echo Kein Paket gefunden: IFC-Import.allep fehlt neben dieser Datei und in _output.
-    echo Erst bauen: python -I -B allep_bauen.py  ^(OneDrive fertig synchronisiert?^)
+    echo Kein Paket gefunden: %PAKETNAME% fehlt neben dieser Datei und in _output.
+    echo Erst bauen: python -I -B allep_bauen.py  ^(fuer Std: --std^)
     pause
     exit /b 1
 )
@@ -40,17 +48,36 @@ if not defined USR (
     > "%PFADE%" echo !USR!
     echo   gemerkt in allplan-pfad.txt
 )
-if not exist "%USR%\" (
-    echo Usr-Ordner nicht erreichbar: %USR%
+if "%MODUS%"=="Std" if not defined STD (
+    echo Fuer Std fehlt der Std-Ordner in Zeile 2 von allplan-pfad.txt.
+    pause
+    exit /b 1
+)
+
+if "%MODUS%"=="Std" (
+    set "ZIEL=%STD%"
+) else (
+    set "ZIEL=%USR%"
+    rem Ist IFC Import im Buero-Standard installiert, wuerde eine Usr-Kopie nie geladen - Std nicht anfassen.
+    if defined STD if exist "%STD%\PythonPartsScripts\IfcImport\" (
+        echo IFC Import ist in Std installiert ^(fuer das ganze Buero^):
+        echo   %STD%
+        echo Eine Kopie in Usr wuerde nie geladen. Std aktualisieren: ifc-nach-allplan.cmd Std
+        pause
+        exit /b 1
+    )
+)
+if not exist "%ZIEL%\" (
+    echo Ordner nicht erreichbar: %ZIEL%
     echo Pfad in allplan-pfad.txt pruefen.
     pause
     exit /b 1
 )
 
-echo IFC Import nach Allplan
+echo IFC Import nach Allplan ^(%MODUS%^)
 echo Paket: %PAKET%
-echo Ziel:  %USR%
-if defined STD echo Std:   %STD%  ^(nur alte Kopien loeschen^)
+echo Ziel:  %ZIEL%
+if "%MODUS%"=="Std" echo Achtung: Std gilt fuer das ganze Buero.
 echo.
 
 set "TMPD=%TEMP%\ifc_import_paket"
@@ -68,30 +95,31 @@ if not exist "%TMPD%\PythonPartsScripts\IfcImport\__init__.py" (
     exit /b 1
 )
 
-if defined STD (
-    for %%O in (Library PythonPartsScripts PythonPartsActionbar) do (
-        if exist "%STD%\%%O\IfcImport" (
-            rmdir /s /q "%STD%\%%O\IfcImport"
-            echo   geloescht: %STD%\%%O\IfcImport
-        )
-    )
-)
-
 set "FEHLT="
 for %%O in (Library PythonPartsScripts PythonPartsActionbar) do (
-    if exist "%USR%\%%O\IfcImport" rmdir /s /q "%USR%\%%O\IfcImport"
-    robocopy "%TMPD%\%%O\IfcImport" "%USR%\%%O\IfcImport" /E /NFL /NDL /NJH /NJS /NP >nul
+    if exist "%ZIEL%\%%O\IfcImport" rmdir /s /q "%ZIEL%\%%O\IfcImport"
+    robocopy "%TMPD%\%%O\IfcImport" "%ZIEL%\%%O\IfcImport" /E /NFL /NDL /NJH /NJS /NP >nul
     rem robocopy: Rueckgabe ab 8 heisst, mindestens eine Datei kam nicht an.
     if errorlevel 8 (
         set "FEHLT=1"
-        echo   Achtung: Kopie unvollstaendig: %USR%\%%O\IfcImport
+        echo   Achtung: Kopie unvollstaendig: %ZIEL%\%%O\IfcImport
     ) else (
-        echo   kopiert: %USR%\%%O\IfcImport
+        echo   kopiert: %ZIEL%\%%O\IfcImport
     )
 )
 rmdir /s /q "%TMPD%"
+
+if "%MODUS%"=="Std" if not defined FEHLT (
+    rem Eigene Usr-Kopie entfernen: Std wird zuerst geladen, die Usr-Kopie waere nur ein veralteter Rest.
+    for %%O in (Library PythonPartsScripts PythonPartsActionbar) do (
+        if exist "%USR%\%%O\IfcImport" (
+            rmdir /s /q "%USR%\%%O\IfcImport"
+            echo   entfernt ^(eigene Usr-Kopie^): %USR%\%%O\IfcImport
+        )
+    )
+)
 echo.
-if not exist "%USR%\Library\IfcImport\IfcImport.pyp" (
+if not exist "%ZIEL%\Library\IfcImport\IfcImport.pyp" (
     set "FEHLT=1"
     echo Achtung: Library\IfcImport\IfcImport.pyp fehlt im Ziel.
 )

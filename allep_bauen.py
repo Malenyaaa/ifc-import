@@ -1,7 +1,12 @@
 """Baut das Allplan-Plugin-Paket IFC-Import (.allep) aus den Quellen in diesem Ordner.
 
-Aufruf:  python -I -B allep_bauen.py             schreibt <Name>.allep neben dieses Skript
+Aufruf:  python -I -B allep_bauen.py             schreibt <Name>.allep neben dieses Skript (Ziel Usr)
+         python -I -B allep_bauen.py --std       schreibt <Name>_Std.allep (Ziel Std, fürs ganze Büro)
          python -I -B allep_bauen.py --pruefen    prüft nur, schreibt nichts
+
+Usr: nur für den, der installiert; keine Adminrechte nötig. Std: für alle im Büro; laut Allplan
+können in einer Arbeitsgruppe nur Benutzer mit Administratorrechten ein Std-Plugin installieren.
+Beide Pakete haben dieselbe UUID (dasselbe Plugin) – vor dem Std-Paket das Usr-Paket deinstallieren.
 
 Das Paket ist ein ZIP mit install-config.yml und den Ordnern, wie sie in Allplans Usr liegen
 (Library, PythonPartsScripts, PythonPartsActionbar); Ziel ist USR, also ohne Adminrechte.
@@ -24,7 +29,9 @@ VERSION = "1.2.3"                                 # 1.1: Haken „Geschosse auft
 PYP_VERSION = "1.2"
 DEVELOPER = "Malenya"
 TEIL = "IfcImport"                                # Ordner, .pyp, Symbole: alles heißt so
-DATEI = re.sub(r"[^A-Za-z0-9_-]+", "-", NAME["de"]).strip("-") + ".allep"
+STD = "--std" in sys.argv[1:]
+ZIELORT = "STD" if STD else "USR"                 # target-location im Paket
+DATEI = re.sub(r"[^A-Za-z0-9_-]+", "-", NAME["de"]).strip("-") + ("_Std" if STD else "") + ".allep"
 
 
 def esc(s):
@@ -73,7 +80,7 @@ def config():
         "  min-allplan-version: 2027",
         "",
         "installation:",
-        "  target-location: USR",
+        f"  target-location: {ZIELORT}",
         "",
         "tools:",
         f"  - id: {TEIL}",

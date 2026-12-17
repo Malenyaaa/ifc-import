@@ -10,7 +10,7 @@ Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorge
 
 ## Bedienung
 
-1. `IFC-Import.allep` aus den [Releases](https://github.com/Malenyaaa/ifc-import/releases) in Allplan installieren. Es landet in Usr, Adminrechte sind nicht nötig. In der Actionbar erscheint der Bereich „IFC Import“.
+1. Paket aus den [Releases](https://github.com/Malenyaaa/ifc-import/releases) in Allplan installieren: `IFC-Import.allep` landet in **Usr**, nur für dich, Adminrechte sind nicht nötig. `IFC-Import_Std.allep` landet im **Bürostandard (Std)** für alle. Laut Allplan können in einer Arbeitsgruppe nur Benutzer mit Administratorrechten ein Std-Plugin installieren. Beide sind dasselbe Plugin (gleiche UUID): Vor dem Std-Paket das Usr-Paket deinstallieren. In der Actionbar erscheint der Bereich „IFC Import“.
 2. Werkzeug starten. In der Palette steht unter „Importieren in“ das Zielteilbild, unter „Anderes Teilbild wählen“ jedes geöffnete Teilbild.
 3. „Wählen und importieren …“ öffnet den Windows-Dialog. Mehrere Dateien auf einmal sind möglich, der letzte Ordner wird gemerkt (`%APPDATA%\IfcImport\letzter_ordner.txt`).
 4. Haken **„Geschosse aufteilen“** (Standard aus): an = mit Bauwerksstruktur wie Allplans Standard-Import; aus = alles ohne Geschosse ins gewählte Teilbild. Die Palette merkt sich die letzte Einstellung.
@@ -22,13 +22,14 @@ Bei einem Python-Fehler erscheint eine Meldung, der volle Text steht in `%TEMP%\
 
 ## Aktualisieren ohne Neuinstallation
 
-`ifc-nach-allplan.cmd` auf dem Rechner mit Allplan doppelklicken (Allplan vorher schließen). Das Skript packt `IFC-Import.allep` aus (neben dem Skript, sonst `..\_output\`), mit `tar` aus Windows und ohne PowerShell. Dann ersetzt es die drei Ordner `IfcImport` in Allplans Usr (`Library`, `PythonPartsScripts`, `PythonPartsActionbar`).
-Den Usr-Ordner liest es aus `allplan-pfad.txt` neben dem Skript. Fehlt die Datei, fragt es danach und legt sie an. Eine optionale zweite Zeile nennt den Std-Ordner: Dort löscht das Skript nur alte Kopien von IFC Import, weil Allplan Skripte zuerst in Std sucht. Die Datei ist ignoriert und kommt nicht ins Repo.
+`ifc-nach-allplan.cmd` auf dem Rechner mit Allplan doppelklicken (Allplan vorher schließen). Das aktualisiert Usr. Mit `ifc-nach-allplan.cmd Std` wird stattdessen der Bürostandard aktualisiert (Paket `IFC-Import_Std.allep`) und die eigene Usr-Kopie entfernt. Ohne `Std` wird Std nie verändert: Ist IFC Import dort installiert, bricht das Skript ab, weil eine Usr-Kopie nie geladen würde. Das Skript packt `IFC-Import.allep` aus (neben dem Skript, sonst `..\_output\`), mit `tar` aus Windows und ohne PowerShell. Dann ersetzt es die drei Ordner `IfcImport` in Allplans Usr (`Library`, `PythonPartsScripts`, `PythonPartsActionbar`).
+Den Usr-Ordner liest es aus `allplan-pfad.txt` neben dem Skript. Fehlt die Datei, fragt es danach und legt sie an. Die zweite Zeile nennt den Std-Ordner. Für `Std` ist sie nötig, sonst dient sie nur der Prüfung, ob IFC Import in Std installiert ist. Allplan sucht Skripte zuerst in Std. Die Datei ist ignoriert und kommt nicht ins Repo.
 
 ## Paket bauen
 
 ```
-python -I -B allep_bauen.py            # schreibt IFC-Import.allep
+python -I -B allep_bauen.py            # schreibt IFC-Import.allep (Usr)
+python -I -B allep_bauen.py --std      # schreibt IFC-Import_Std.allep (Std, ganzes Büro)
 python -I -B allep_bauen.py --pruefen  # prüft nur
 powershell -ExecutionPolicy Bypass -File symbole_aus_bild.ps1 -Vorlage <bild>   # Symbole aus einer Bildvorlage
 ```

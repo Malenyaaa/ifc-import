@@ -3,7 +3,7 @@
 Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorgegeben ist das aktive –
 **ohne Geschossaufteilung**. Man muss vorher weder ein leeres Teilbild suchen noch Teilbilder abwählen.
 
-> Stand 1.2.1: gebaut, **in Allplan noch nicht getestet**.
+> Stand 1.2.2: gebaut, **in Allplan noch nicht getestet**.
 >
 > Inoffiziell, nicht von der ALLPLAN GmbH und nicht von buildingSMART. Allplan ist eine Marke der ALLPLAN GmbH;
 > IFC und das IFC-Logo sind eingetragene Marken der buildingSMART International Limited.
@@ -44,7 +44,7 @@ Der Name steht nur in `NAME`. Die `UUID` darf sich nie ändern, denn gleiche UUI
 
 - Standard-PythonPart nach Allplans Beispiel `BasisExamples/ExportImport/IfcExportImport` (2027).
 - Import über `ExportImportService.ImportIFC(doc, teilbild, pfad, "", Ifc_ImportFlags.IfcImport_NoBuildingStructure)`. Fehlen die Flags (ältere Schnittstelle), wird mit drei Werten aufgerufen.
-- Ablegen: Die Schnittstelle hat kein „Verschieben“. Deshalb Modellzugriff: `GetElements` holt die Elemente, `ElementTransform` verschiebt sie, `ModifyElements` schreibt sie zurück (gleiches Element, gleiche Kennung). Danach prüft das Plugin am Umriss, ob sie dort liegen. Es wird **nie gelöscht**. Bis 1.2.0 wurde kopiert und das Original gelöscht, danach war in Allplan nichts mehr da. Vorschau mit `GetMinMaxBox` und `DrawElementPreview`, Interaktor nach dem Beispiel `InteractorExamples/GeneralModification/CopyElements`.
+- Ablegen: Die Schnittstelle hat kein „Verschieben“, und `GetElements` gibt IFC-Elemente nicht heraus. `RotateElements` ändert sie aber an Ort und Stelle: Zwei Drehungen um 180° um A und B ergeben zusammen eine reine Verschiebung um 2·(B − A), die Elemente stehen danach wieder gleich herum. Gedreht wird im Grundriss, die Höhen bleiben. Danach prüft das Plugin am Umriss. Ist nur die erste Drehung angekommen, dreht es zurück. Es wird **nie gelöscht**. Bis 1.2.0 wurde kopiert und das Original gelöscht, danach war in Allplan nichts mehr da. Vorschau mit `GetMinMaxBox` und `DrawElementPreview`, Interaktor nach dem Beispiel `InteractorExamples/GeneralModification/CopyElements`.
 - Dateidialog: `comdlg32.GetOpenFileNameW` über ctypes. Allplans Palettendialog nimmt nur eine Datei.
 
 ## Offen (Test in Allplan)
@@ -53,7 +53,7 @@ Der Name steht nur in `NAME`. Die `UUID` darf sich nie ändern, denn gleiche UUI
 - Kommt ohne Haken wirklich alles in einem Teilbild an? Was macht Allplan mit Haken (neue Teilbilder je Geschoss)?
 - Welche Importeinstellungen gelten (Attribute, Layer)?
 - Geht ein passives Teilbild als Ziel?
-- Ablegen: Verschiebt `ModifyElements` IFC-Elemente wirklich, und bleiben die Attribute? Ist die Vorschau bei großen Dateien flüssig?
+- Ablegen: Wirken die zwei Drehungen bei IFC-Elementen, und bleiben die Attribute? Ist die Vorschau bei großen Dateien flüssig?
 
 ## Lizenz
 

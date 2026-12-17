@@ -6,10 +6,12 @@ vielen Elementen dazu ihre Geometrie. Anfasspunkt ist die Ecke unten links des
 Kastens im Grundriss. Verschoben wird nur in X und Y – die Höhen aus der IFC
 bleiben, auch wenn der Punkt in einer anderen Höhe gepickt wird.
 
-Verschoben wird über den Modellzugriff (GetElements, ElementTransform,
-ModifyElements), nie durch Kopieren und Löschen – siehe ablegen().
+Verschoben wird mit zwei Drehungen um 180° (RotateElements), an Ort und Stelle,
+nie durch Kopieren und Löschen – siehe ablegen().
 """
 from __future__ import annotations
+
+import math
 
 import NemAll_Python_AllplanSettings as AllplanSettings
 import NemAll_Python_BaseElements as AllplanBaseEle
@@ -72,35 +74,51 @@ class Ablage:
         AllplanBaseEle.DrawElementPreview(doc, matrix, self.vorschau, False, None)
 
     # ------------------------------------------------------------ Verschieben
-    def ablegen(self, doc, punkt: AllplanGeo.Point3D, _ansicht=None) -> tuple[bool, str]:
+    def _drehen(self, doc, ansicht, x: float, y: float):
+        """Alle Elemente um 180° um (x, y) im Grundriss drehen – an Ort und Stelle, ohne Kopie"""
+        pkt = AllplanGeo.Point2D(x, y)
+        try:
+            AllplanBaseEle.RotateElements(doc, self.elemente, pkt, math.pi, ansicht)
+        except TypeError:                       # falls die Schnittstelle einen Winkel als Angle will
+            AllplanBaseEle.RotateElements(doc, self.elemente, pkt, AllplanGeo.Angle(math.pi), ansicht)
+
+    def _liegt(self, x: float, y: float) -> bool:
+        """Liegt die Ecke unten links des Umrisses bei (x, y)? (1 mm Toleranz)"""
+        k = AllplanBaseEle.GetMinMaxBox(self.elemente)
+        return abs(k.Min.X - x) < 1.0 and abs(k.Min.Y - y) < 1.0
+
+    def ablegen(self, doc, punkt: AllplanGeo.Point3D, ansicht) -> tuple[bool, str]:
         """Elemente an den Punkt schieben, ohne etwas zu löschen. (gelungen, Zeile für die Meldung)
 
-        Wie in Allplans Modellzugriff: GetElements holt die Elemente als Python-Objekte,
-        ElementTransform verschiebt sie, ModifyElements schreibt sie an dieselbe Stelle der
-        Datenbank zurück (gleiches Element, gleiche Kennung). Danach wird am Umriss geprüft,
-        ob sie wirklich dort liegen.
+        Die Schnittstelle hat kein Verschieben vorhandener Elemente, GetElements gibt
+        IFC-Elemente nicht heraus (1.2.1, in Allplan gesehen). RotateElements ändert sie aber
+        an Ort und Stelle: Zwei Drehungen um 180° um A und dann um B ergeben zusammen eine
+        reine Verschiebung um 2·(B − A) – die Elemente stehen danach wieder gleich herum.
+        Mit B = A + v/2 ist das genau v. Gedreht wird im Grundriss, die Höhen bleiben.
+        Danach wird am Umriss geprüft; ist nur die erste Drehung angekommen, wird sie
+        zurückgedreht.
 
         Bis 1.2.0 wurde kopiert und das Original gelöscht – in Allplan war danach nichts mehr
         da (17.12.2026). Darum hier nie DeleteElements."""
         v = self.abstand(punkt)
         if abs(v.X) < 1e-6 and abs(v.Y) < 1e-6:
             return True, "Lage: aus der Datei (Punkt = Anfasspunkt)"
-        objekte = [o for o in (AllplanBaseEle.GetElements(self.elemente) or []) if o is not None]
-        if not objekte:
-            return False, ("Lage: aus der Datei – Allplan gibt diese Elemente nicht zum Verschieben heraus. "
-                           "Bitte mit Allplans „Verschieben“ ablegen.")
-        AllplanBaseEle.ElementTransform(v, 0.0, 0.0, 0.0, objekte)
-        AllplanBaseEle.ModifyElements(doc, objekte)
-        teil = "" if len(objekte) == len(self.elemente) else f" ({len(objekte)} von {len(self.elemente)} Elementen)"
+        ax, ay = self.anfass.X, self.anfass.Y
+        bx, by = ax + v.X / 2, ay + v.Y / 2
         weg = f"um {v.X / 1000:.3f} m in X und {v.Y / 1000:.3f} m in Y".replace(".", ",")
+        mi, ma = self.kasten.Min, self.kasten.Max
+        self._drehen(doc, ansicht, ax, ay)
+        self._drehen(doc, ansicht, bx, by)
         try:
-            neu = AllplanBaseEle.GetMinMaxBox(self.elemente)
-            soll_x, soll_y = self.kasten.Min.X + v.X, self.kasten.Min.Y + v.Y
-            if abs(neu.Min.X - soll_x) < 1.0 and abs(neu.Min.Y - soll_y) < 1.0:
-                return True, f"Abgelegt: {weg} verschoben{teil}"
-            if abs(neu.Min.X - self.kasten.Min.X) < 1.0 and abs(neu.Min.Y - self.kasten.Min.Y) < 1.0:
+            if self._liegt(mi.X + v.X, mi.Y + v.Y):
+                return True, f"Abgelegt: {weg} verschoben"
+            if self._liegt(mi.X, mi.Y):
                 return False, (f"Lage: aus der Datei – Verschieben {weg} hat nicht gewirkt. "
                                "Bitte mit Allplans „Verschieben“ ablegen.")
+            if self._liegt(2 * ax - ma.X, 2 * ay - ma.Y):          # nur die erste Drehung kam an
+                self._drehen(doc, ansicht, ax, ay)
+                return False, ("Lage: aus der Datei – Verschieben ging nur halb und wurde zurückgedreht. "
+                               "Bitte prüfen und mit Allplans „Verschieben“ ablegen.")
         except Exception:
             pass
-        return True, f"Verschoben {weg}{teil} – Lage nicht nachgeprüft, bitte ansehen"
+        return True, f"Verschoben {weg} – Lage nicht nachgeprüft, bitte ansehen"

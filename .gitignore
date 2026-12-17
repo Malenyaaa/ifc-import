@@ -2,3 +2,4 @@
 *.allep.tmp
 __pycache__/
 *.pyc
+allplan-pfad.txt

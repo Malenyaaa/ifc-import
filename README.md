@@ -19,6 +19,11 @@ Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorge
 
 Bei einem Python-Fehler erscheint eine Meldung, der volle Text steht in `%TEMP%\ifc_import_fehler.txt`.
 
+## Aktualisieren ohne Neuinstallation
+
+`ifc-nach-allplan.cmd` auf dem Rechner mit Allplan doppelklicken (Allplan vorher schließen). Das Skript packt `IFC-Import.allep` aus (neben dem Skript, sonst `..\_output\`), mit `tar` aus Windows und ohne PowerShell. Dann ersetzt es die drei Ordner `IfcImport` in Allplans Usr (`Library`, `PythonPartsScripts`, `PythonPartsActionbar`).
+Den Usr-Ordner liest es aus `allplan-pfad.txt` neben dem Skript. Fehlt die Datei, fragt es danach und legt sie an. Eine optionale zweite Zeile nennt den Std-Ordner: Dort löscht das Skript nur alte Kopien von IFC Import, weil Allplan Skripte zuerst in Std sucht. Die Datei ist ignoriert und kommt nicht ins Repo.
+
 ## Paket bauen
 
 ```

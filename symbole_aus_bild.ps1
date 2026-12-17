@@ -65,9 +65,47 @@ if ($Vorlage) {
 }
 if (-not (Test-Path $quelle)) { throw "Keine Vorlage: einmal mit -Vorlage <bild> aufrufen." }
 
-# ---------------------------------------------------------------- 2. Groessen
-function New-Groesse([int]$b, [int]$h, [double]$anteil, [string]$datei) {
-    $v = [System.Drawing.Image]::FromFile($quelle)
+# ---------------------------------------------------------------- 2. Dunkle Vorlage: Pfeil weiss
+# Der Pfeil ist rot wie der rote Ring. Er ist die zusammenhaengende rote Flaeche, die unten links beginnt
+# (Saatpunkt: rotes Pixel in der linken Haelfte, unterhalb der Mitte); nur sie wird weiss, Alpha bleibt.
+$quelle_dunkel = Join-Path $ziel "IfcImport_vorlage_dark.png"
+$v = [System.Drawing.Bitmap]::FromFile($quelle)
+$n = $v.Width
+$vd = $v.LockBits((New-Object System.Drawing.Rectangle 0, 0, $n, $n), [System.Drawing.Imaging.ImageLockMode]::ReadOnly, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+$vp = New-Object byte[] ($vd.Stride * $n); $vs = $vd.Stride
+[System.Runtime.InteropServices.Marshal]::Copy($vd.Scan0, $vp, 0, $vp.Length)
+$v.UnlockBits($vd); $v.Dispose()
+function Ist-Rot([int]$x, [int]$y) {
+    $i = $y * $vs + 4 * $x
+    ($vp[$i + 3] -gt 20) -and (([int]$vp[$i + 2] - [Math]::Max([int]$vp[$i + 1], [int]$vp[$i])) -gt 60)
+}
+$saat = $null
+for ($y = $n - 1; $y -ge [int]($n / 2) -and -not $saat; $y--) {
+    for ($x = 0; $x -lt [int]($n / 2); $x++) { if (Ist-Rot $x $y) { $saat = @($x, $y); break } } }
+if (-not $saat) { throw "Kein roter Pfeil unten links in der Vorlage gefunden." }
+$gesehen = New-Object 'bool[]' ($n * $n)
+$stapel = New-Object System.Collections.Generic.Stack[int]
+$stapel.Push($saat[1] * $n + $saat[0]); $gesehen[$saat[1] * $n + $saat[0]] = $true
+$anzahl = 0
+while ($stapel.Count) {
+    $k = $stapel.Pop(); $x = $k % $n; $y = [int][Math]::Floor($k / $n)
+    $i = $y * $vs + 4 * $x
+    $vp[$i] = 255; $vp[$i + 1] = 255; $vp[$i + 2] = 255; $anzahl++
+    for ($dy = -1; $dy -le 1; $dy++) { for ($dx = -1; $dx -le 1; $dx++) {
+        $xx = $x + $dx; $yy = $y + $dy
+        if ($xx -lt 0 -or $yy -lt 0 -or $xx -ge $n -or $yy -ge $n) { continue }
+        $kk = $yy * $n + $xx
+        if (-not $gesehen[$kk] -and (Ist-Rot $xx $yy)) { $gesehen[$kk] = $true; $stapel.Push($kk) } } }
+}
+$dunkel = New-Object System.Drawing.Bitmap $n, $n, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+$dd = $dunkel.LockBits((New-Object System.Drawing.Rectangle 0, 0, $n, $n), [System.Drawing.Imaging.ImageLockMode]::WriteOnly, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+[System.Runtime.InteropServices.Marshal]::Copy($vp, 0, $dd.Scan0, $vp.Length)
+$dunkel.UnlockBits($dd); $dunkel.Save($quelle_dunkel, [System.Drawing.Imaging.ImageFormat]::Png); $dunkel.Dispose()
+Write-Output "Pfeil weiss: $anzahl Pixel -> IfcImport_vorlage_dark.png"
+
+# ---------------------------------------------------------------- 3. Groessen
+function New-Groesse([int]$b, [int]$h, [double]$anteil, [string]$datei, [string]$von = $quelle) {
+    $v = [System.Drawing.Image]::FromFile($von)
     $bmp = New-Object System.Drawing.Bitmap $b, $h, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
@@ -79,9 +117,9 @@ function New-Groesse([int]$b, [int]$h, [double]$anteil, [string]$datei) {
     $bmp.Save((Join-Path $ziel $datei), [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
     Write-Output "geschrieben: $datei"
 }
-# Das Zeichen ist farbig und liest sich auf hellem und dunklem Grund gleich: dunkle Fassung = helle Fassung
+# Dunkle Fassung (Actionbar im dunklen Farbschema): Pfeil weiss
 New-Groesse 24 24 1.0 "IfcImport_24.png"
-New-Groesse 24 24 1.0 "IfcImport_24_dark.png"
+New-Groesse 24 24 1.0 "IfcImport_24_dark.png" $quelle_dunkel
 New-Groesse 128 128 0.94 "IfcImport_128.png"
-New-Groesse 128 128 0.94 "IfcImport_128_dark.png"
+New-Groesse 128 128 0.94 "IfcImport_128_dark.png" $quelle_dunkel
 New-Groesse 120 80 0.9 "IfcImport_kachel.png"

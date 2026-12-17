@@ -1,0 +1,4 @@
+*.allep
+*.allep.tmp
+__pycache__/
+*.pyc

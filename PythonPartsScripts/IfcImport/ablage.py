@@ -20,6 +20,7 @@ import NemAll_Python_Geometry as AllplanGeo
 import NemAll_Python_IFW_ElementAdapter as AllplanEleAdapter
 
 GEOMETRIE_HOECHSTENS = 300       # mehr Elemente: nur der Kasten (Vorschau bleibt flüssig)
+WEIT_WEG = 10_000_000.0          # mm; Umriss mehr als 10 km vom Nullpunkt: vermutlich echte Koordinaten (UTM, GK)
 
 
 class Ablage:
@@ -60,6 +61,11 @@ class Ablage:
                 except Exception:
                     pass                    # Geometrie, die sich nicht zeigen lässt: dann eben nur im Kasten
         return aus
+
+    def weit_weg(self) -> bool:
+        """Liegt der Umriss mehr als 10 km vom Nullpunkt? Dann sind es vermutlich Landeskoordinaten"""
+        mi, ma = self.kasten.Min, self.kasten.Max
+        return max(abs(mi.X), abs(mi.Y), abs(ma.X), abs(ma.Y)) > WEIT_WEG
 
     def abstand(self, punkt: AllplanGeo.Point3D) -> AllplanGeo.Vector3D:
         """Verschiebung vom Anfasspunkt zum gepickten Punkt, nur X und Y"""

@@ -3,7 +3,7 @@
 Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorgegeben ist das aktive –
 **ohne Geschossaufteilung**. Man muss vorher weder ein leeres Teilbild suchen noch Teilbilder abwählen.
 
-> Stand 1.2.3, in Allplan 2027 getestet: Installation, Import ohne Geschosse, Import in ein Teilbild, in dem schon etwas liegt, Vorschau am Mauszeiger, Ablegen. Noch nicht geprüft: siehe „Offen“.
+> Stand 1.3.0 (Warnung bei echten Koordinaten noch ungetestet); bis 1.2.3 in Allplan 2027 getestet: Installation, Import ohne Geschosse, Import in ein Teilbild, in dem schon etwas liegt, Vorschau am Mauszeiger, Ablegen. Noch nicht geprüft: siehe „Offen“.
 >
 > Inoffiziell, nicht von der ALLPLAN GmbH und nicht von buildingSMART. Allplan ist eine Marke der ALLPLAN GmbH;
 > IFC und das IFC-Logo sind eingetragene Marken der buildingSMART International Limited.
@@ -14,7 +14,7 @@ Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorge
 2. Werkzeug starten. In der Palette steht unter „Importieren in“ das Zielteilbild, unter „Anderes Teilbild wählen“ jedes geöffnete Teilbild.
 3. „Wählen und importieren …“ öffnet den Windows-Dialog. Mehrere Dateien auf einmal sind möglich, der letzte Ordner wird gemerkt (`%APPDATA%\IfcImport\letzter_ordner.txt`).
 4. Haken **„Geschosse aufteilen“** (Standard aus): an = mit Bauwerksstruktur wie Allplans Standard-Import; aus = alles ohne Geschosse ins gewählte Teilbild. Die Palette merkt sich die letzte Einstellung.
-5. Haken **„Am Mauspunkt ablegen“** (Standard an): Nach dem Import hängt die IFC als Vorschau am Mauszeiger. Gezeigt wird ein Kasten um alles, bis 300 Elemente auch die Geometrie. Anfasspunkt ist die Ecke unten links im Grundriss. Ein Klick legt die IFC ab. Verschoben wird nur in X und Y, die Höhen aus der IFC bleiben. ESC lässt sie an der Lage aus der Datei.
+5. Haken **„Am Mauspunkt ablegen“** (Standard an): Nach dem Import hängt die IFC als Vorschau am Mauszeiger. Gezeigt wird ein Kasten um alles, bis 300 Elemente auch die Geometrie. Anfasspunkt ist die Ecke unten links im Grundriss. Ein Klick legt die IFC ab. Verschoben wird nur in X und Y, die Höhen aus der IFC bleiben. ESC lässt sie an der Lage aus der Datei. **Warnung:** Hat die IFC wahrscheinlich echte Koordinaten (Georeferenz `IfcMapConversion`/`IfcProjectedCRS` in den ersten 8 MB, oder Umriss mehr als 10 km vom Nullpunkt), fragt das Plugin vorher. Bei Nein bleibt sie an ihren Koordinaten.
 6. Danach meldet das Plugin je Datei die Anzahl der Elemente, dazu leere oder abgelehnte Dateien und Fehler.
 7. ESC schließt die Palette. Gebaut wird nichts.
 

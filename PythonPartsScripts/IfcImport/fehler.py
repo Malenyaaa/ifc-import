@@ -21,6 +21,14 @@ def meldung(text: str):
         print(f"{TITEL}: {text}")
 
 
+def frage(text: str) -> bool:
+    """Ja/Nein an den Nutzer (Allplans MB_YESNO); scheitert die Frage, gilt Nein"""
+    try:
+        return AllplanUtil.ShowMessageBox(f"{TITEL}\n\n{text}", AllplanUtil.MB_YESNO) == AllplanUtil.IDYES
+    except Exception:
+        return False
+
+
 def melden():
     """Den gerade behandelten Python-Fehler zeigen; voller Text in einer Datei im Temp-Ordner"""
     art, wert, tb = sys.exc_info()

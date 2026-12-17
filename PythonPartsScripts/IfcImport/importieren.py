@@ -71,6 +71,20 @@ def zahl(n: int) -> str:
     return f"{n:,}".replace(",", ".")
 
 
+GEO_MERKMALE = (b"IFCMAPCONVERSION", b"IFCPROJECTEDCRS")
+GEO_LESEN = 8 * 1024 * 1024          # die Georeferenz steht vorn bei Projekt und Kontext; große Dateien nicht ganz lesen
+
+
+def georeferenziert(pfad: str) -> bool:
+    """Hat die IFC eine Georeferenz (IfcMapConversion/IfcProjectedCRS)? Bei Lesefehlern: nein"""
+    try:
+        with open(pfad, "rb") as f:
+            kopf = f.read(GEO_LESEN).upper()
+        return any(m in kopf for m in GEO_MERKMALE)
+    except OSError:
+        return False
+
+
 @dataclass
 class Ergebnis:
     """Was ein Durchgang importiert hat"""
@@ -81,6 +95,7 @@ class Ergebnis:
     leer: list = field(default_factory=list)       # (Name, 0)
     schlecht: list = field(default_factory=list)   # Text
     elemente: list = field(default_factory=list)   # alle importierten Elemente
+    georef: list = field(default_factory=list)     # Namen der Dateien mit Georeferenz
 
     @property
     def summe(self) -> int:
@@ -114,6 +129,8 @@ def importieren(be, doc) -> Ergebnis | None:
             continue
         (erg.gut if elemente else erg.leer).append((name, len(elemente)))
         erg.elemente += elemente
+        if elemente and georeferenziert(pfad):
+            erg.georef.append(name)
     be.Letzter.value = (f"{len(erg.gut)} von {len(pfade)} Dateien, {zahl(erg.summe)} Elemente"
                         .replace("|", "/"))
     return erg

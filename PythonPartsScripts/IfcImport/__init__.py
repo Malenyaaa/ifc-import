@@ -19,7 +19,7 @@ from BuildingElementListService import BuildingElementListService
 from BuildingElementPaletteService import BuildingElementPaletteService
 from CreateElementResult import CreateElementResult
 
-from .fehler import melden, meldung, mit_meldung
+from .fehler import frage, melden, meldung, mit_meldung
 
 try:
     from .ablage import Ablage
@@ -102,9 +102,27 @@ class IfcImport(BaseInteractor):
             berichten(erg, f"Lage: aus der Datei (Ablegen ging nicht: {f})")
             self._leerlauf()
             return
+        if not self._trotz_koordinaten_ablegen(erg):
+            berichten(erg, "Lage: aus der Datei (echte Koordinaten behalten)")
+            self._leerlauf()
+            return
         self.ergebnis = erg
         self.punkt = None
         self.coord_input.InitFirstPointInput(AllplanIFW.InputStringConvert(ABLAGE))
+
+    def _trotz_koordinaten_ablegen(self, erg) -> bool:
+        """Kleine Warnung: IFC mit Georeferenz oder weit vom Nullpunkt soll meist an ihren Koordinaten bleiben"""
+        gruende = []
+        if erg.georef:
+            gruende.append("Georeferenz in: " + ", ".join(erg.georef))
+        if self.ablage.weit_weg():
+            gruende.append("Lage mehr als 10 km vom Nullpunkt (vermutlich Landeskoordinaten)")
+        if not gruende:
+            return True
+        return frage("Die IFC hat wahrscheinlich echte Koordinaten:\n  " + "\n  ".join(gruende)
+                     + "\n\nBeim Ablegen am Mauspunkt bleibt sie nicht an diesen Koordinaten.\n"
+                       "Trotzdem am Mauspunkt ablegen?\n\n"
+                       "Ja = ablegen    Nein = an den Koordinaten lassen")
 
     def _ablage_beenden(self, zeile: str):
         erg = self.ergebnis

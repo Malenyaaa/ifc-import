@@ -3,14 +3,14 @@
 Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorgegeben ist das aktive –
 **ohne Geschossaufteilung**. Man muss vorher weder ein leeres Teilbild suchen noch Teilbilder abwählen.
 
-> Stand 1.2.3: gebaut, **in Allplan noch nicht getestet**.
+> Stand 1.2.3, in Allplan 2027 getestet: Installation, Import ohne Geschosse, Import in ein Teilbild, in dem schon etwas liegt, Vorschau am Mauszeiger, Ablegen. Noch nicht geprüft: siehe „Offen“.
 >
 > Inoffiziell, nicht von der ALLPLAN GmbH und nicht von buildingSMART. Allplan ist eine Marke der ALLPLAN GmbH;
 > IFC und das IFC-Logo sind eingetragene Marken der buildingSMART International Limited.
 
 ## Bedienung
 
-1. `IFC-Import.allep` in Allplan installieren. Es landet in Usr, Adminrechte sind nicht nötig. In der Actionbar erscheint der Bereich „IFC Import“.
+1. `IFC-Import.allep` aus den [Releases](https://github.com/Malenyaaa/ifc-import/releases) in Allplan installieren. Es landet in Usr, Adminrechte sind nicht nötig. In der Actionbar erscheint der Bereich „IFC Import“.
 2. Werkzeug starten. In der Palette steht unter „Importieren in“ das Zielteilbild, unter „Anderes Teilbild wählen“ jedes geöffnete Teilbild.
 3. „Wählen und importieren …“ öffnet den Windows-Dialog. Mehrere Dateien auf einmal sind möglich, der letzte Ordner wird gemerkt (`%APPDATA%\IfcImport\letzter_ordner.txt`).
 4. Haken **„Geschosse aufteilen“** (Standard aus): an = mit Bauwerksstruktur wie Allplans Standard-Import; aus = alles ohne Geschosse ins gewählte Teilbild. Die Palette merkt sich die letzte Einstellung.
@@ -47,13 +47,14 @@ Der Name steht nur in `NAME`. Die `UUID` darf sich nie ändern, denn gleiche UUI
 - Ablegen: Die Schnittstelle hat kein „Verschieben“, und `GetElements` gibt IFC-Elemente nicht heraus. `RotateElements` ändert sie aber an Ort und Stelle: Zwei Drehungen um 180° um A und B ergeben zusammen eine reine Verschiebung um 2·(B − A), die Elemente stehen danach wieder gleich herum. Gedreht wird im Grundriss, die Höhen bleiben. Danach prüft das Plugin am Umriss. Ist nur die erste Drehung angekommen, dreht es zurück. Der Winkel geht in **Grad** an `RotateElements` (mit π drehte Allplan 2027 um 3,14°). Geht etwas schief, zeigt die Meldung eine Spur (Elementarten, Umriss vor und nach jeder Drehung). Es wird **nie gelöscht**. Bis 1.2.0 wurde kopiert und das Original gelöscht, danach war in Allplan nichts mehr da. Vorschau mit `GetMinMaxBox` und `DrawElementPreview`, Interaktor nach dem Beispiel `InteractorExamples/GeneralModification/CopyElements`.
 - Dateidialog: `comdlg32.GetOpenFileNameW` über ctypes. Allplans Palettendialog nimmt nur eine Datei.
 
-## Offen (Test in Allplan)
+## Offen (noch nicht in Allplan geprüft)
 
-- Geht der Import in ein Teilbild, in dem schon etwas liegt?
-- Kommt ohne Haken wirklich alles in einem Teilbild an? Was macht Allplan mit Haken (neue Teilbilder je Geschoss)?
+- Haken „Geschosse aufteilen“: Was macht Allplan damit, legt es neue Teilbilder je Geschoss an?
+- Bleiben die IFC-Attribute nach dem Ablegen erhalten?
 - Welche Importeinstellungen gelten (Attribute, Layer)?
 - Geht ein passives Teilbild als Ziel?
-- Ablegen: Wirken die zwei Drehungen bei IFC-Elementen, und bleiben die Attribute? Ist die Vorschau bei großen Dateien flüssig?
+- Ist die Vorschau bei großen Dateien flüssig?
+- Wie sieht das Symbol in der Actionbar aus, hell und dunkel?
 
 ## Lizenz
 

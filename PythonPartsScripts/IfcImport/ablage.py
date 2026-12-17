@@ -38,14 +38,17 @@ class Ablage:
         aus = []
         mi, ma = self.kasten.Min, self.kasten.Max
         unten = [(mi.X, mi.Y), (ma.X, mi.Y), (ma.X, ma.Y), (mi.X, ma.Y), (mi.X, mi.Y)]
-        for z in (mi.Z, ma.Z):
-            linie = AllplanGeo.Polyline3D()
-            for x, y in unten:
-                linie.Append(AllplanGeo.Point3D(x, y, z))
-            aus.append(AllplanBasisEle.ModelElement3D(eig, linie))
-        for x, y in unten[:4]:
-            aus.append(AllplanBasisEle.ModelElement3D(
-                eig, AllplanGeo.Line3D(AllplanGeo.Point3D(x, y, mi.Z), AllplanGeo.Point3D(x, y, ma.Z))))
+        # Kasten aus einzelnen Linien; scheitert er, wird trotzdem abgelegt (Vorschau ist nur Hilfe)
+        try:
+            for z in (mi.Z, ma.Z):
+                for (x1, y1), (x2, y2) in zip(unten, unten[1:]):
+                    aus.append(AllplanBasisEle.ModelElement3D(
+                        eig, AllplanGeo.Line3D(AllplanGeo.Point3D(x1, y1, z), AllplanGeo.Point3D(x2, y2, z))))
+            for x, y in unten[:4]:
+                aus.append(AllplanBasisEle.ModelElement3D(
+                    eig, AllplanGeo.Line3D(AllplanGeo.Point3D(x, y, mi.Z), AllplanGeo.Point3D(x, y, ma.Z))))
+        except Exception:
+            aus = []
         if len(self.elemente) <= GEOMETRIE_HOECHSTENS:
             for ele in self.elemente:
                 try:
@@ -62,6 +65,8 @@ class Ablage:
 
     def zeichnen(self, doc, punkt: AllplanGeo.Point3D | None):
         """Vorschau am Punkt; ohne Punkt (Maus außerhalb) an der Lage aus der Datei"""
+        if not self.vorschau:
+            return
         matrix = AllplanGeo.Matrix3D()
         if punkt is not None:
             matrix.SetTranslation(self.abstand(punkt))

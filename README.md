@@ -40,3 +40,7 @@ Der Name steht nur in `NAME`. Die `UUID` darf sich nie ändern, denn gleiche UUI
 - Kommt wirklich alles in einem Teilbild an?
 - Welche Importeinstellungen gelten (Attribute, Layer)?
 - Geht ein passives Teilbild als Ziel?
+
+## Lizenz
+
+MIT, siehe `LICENSE`.

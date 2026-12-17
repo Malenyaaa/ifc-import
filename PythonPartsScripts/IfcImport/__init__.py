@@ -1,7 +1,7 @@
 """IFC-Import als PythonPart: Einstieg für Allplan.
 
-Interaktor nach Allplans Beispiel InteractorExamples/GeneralModification/CopyElements
-(2027): Die Palette zeigt Zielteilbild, Haken und einen Knopf. Der Knopf öffnet den
+Interaktor nach dem Muster von Allplans Beispiel InteractorExamples/GeneralModification/
+CopyElements (2027, nur Palette und Punkteingabe, kopiert wird nichts): Die Palette zeigt Zielteilbild, Haken und einen Knopf. Der Knopf öffnet den
 Windows-Dialog und importiert die gewählten Dateien (importieren.py). Ist „Am
 Mauspunkt ablegen“ an, hängen die importierten Elemente danach als Vorschau am
 Mauszeiger, ein Klick legt sie ab (ablage.py), ESC lässt sie an der Lage aus der

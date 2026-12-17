@@ -3,7 +3,7 @@
 Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorgegeben ist das aktive –
 **ohne Geschossaufteilung**. Man muss vorher weder ein leeres Teilbild suchen noch Teilbilder abwählen.
 
-> Stand 1.2.0: gebaut, **in Allplan noch nicht getestet**.
+> Stand 1.2.1: gebaut, **in Allplan noch nicht getestet**.
 >
 > Inoffiziell, nicht von der ALLPLAN GmbH und nicht von buildingSMART. Allplan ist eine Marke der ALLPLAN GmbH;
 > IFC und das IFC-Logo sind eingetragene Marken der buildingSMART International Limited.
@@ -44,7 +44,7 @@ Der Name steht nur in `NAME`. Die `UUID` darf sich nie ändern, denn gleiche UUI
 
 - Standard-PythonPart nach Allplans Beispiel `BasisExamples/ExportImport/IfcExportImport` (2027).
 - Import über `ExportImportService.ImportIFC(doc, teilbild, pfad, "", Ifc_ImportFlags.IfcImport_NoBuildingStructure)`. Fehlen die Flags (ältere Schnittstelle), wird mit drei Werten aufgerufen.
-- Ablegen: Die Schnittstelle kann vorhandene Elemente nicht verschieben. Deshalb `CopyElements` (eine Kopie um den Abstand), danach `DeleteElements` für das Original, aber nur, wenn die Kopie angekommen ist. Vorschau mit `GetMinMaxBox` und `DrawElementPreview`, Interaktor nach dem Beispiel `InteractorExamples/GeneralModification/CopyElements`.
+- Ablegen: Die Schnittstelle hat kein „Verschieben“. Deshalb Modellzugriff: `GetElements` holt die Elemente, `ElementTransform` verschiebt sie, `ModifyElements` schreibt sie zurück (gleiches Element, gleiche Kennung). Danach prüft das Plugin am Umriss, ob sie dort liegen. Es wird **nie gelöscht**. Bis 1.2.0 wurde kopiert und das Original gelöscht, danach war in Allplan nichts mehr da. Vorschau mit `GetMinMaxBox` und `DrawElementPreview`, Interaktor nach dem Beispiel `InteractorExamples/GeneralModification/CopyElements`.
 - Dateidialog: `comdlg32.GetOpenFileNameW` über ctypes. Allplans Palettendialog nimmt nur eine Datei.
 
 ## Offen (Test in Allplan)
@@ -53,7 +53,7 @@ Der Name steht nur in `NAME`. Die `UUID` darf sich nie ändern, denn gleiche UUI
 - Kommt ohne Haken wirklich alles in einem Teilbild an? Was macht Allplan mit Haken (neue Teilbilder je Geschoss)?
 - Welche Importeinstellungen gelten (Attribute, Layer)?
 - Geht ein passives Teilbild als Ziel?
-- Ablegen: Behalten die kopierten Elemente ihre IFC-Attribute und GUIDs? Ist die Vorschau bei großen Dateien flüssig?
+- Ablegen: Verschiebt `ModifyElements` IFC-Elemente wirklich, und bleiben die Attribute? Ist die Vorschau bei großen Dateien flüssig?
 
 ## Lizenz
 

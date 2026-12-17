@@ -6,9 +6,8 @@ vielen Elementen dazu ihre Geometrie. Anfasspunkt ist die Ecke unten links des
 Kastens im Grundriss. Verschoben wird nur in X und Y – die Höhen aus der IFC
 bleiben, auch wenn der Punkt in einer anderen Höhe gepickt wird.
 
-Die Schnittstelle kennt kein Verschieben vorhandener Elemente. Es wird kopiert
-(CopyElements, eine Kopie um den Abstand) und danach das Original gelöscht
-(DeleteElements) – nur, wenn die Kopie angekommen ist.
+Verschoben wird über den Modellzugriff (GetElements, ElementTransform,
+ModifyElements), nie durch Kopieren und Löschen – siehe ablegen().
 """
 from __future__ import annotations
 
@@ -73,15 +72,35 @@ class Ablage:
         AllplanBaseEle.DrawElementPreview(doc, matrix, self.vorschau, False, None)
 
     # ------------------------------------------------------------ Verschieben
-    def ablegen(self, doc, punkt: AllplanGeo.Point3D, ansicht) -> tuple[bool, str]:
-        """Elemente an den Punkt schieben. (gelungen, Zeile für die Meldung)"""
+    def ablegen(self, doc, punkt: AllplanGeo.Point3D, _ansicht=None) -> tuple[bool, str]:
+        """Elemente an den Punkt schieben, ohne etwas zu löschen. (gelungen, Zeile für die Meldung)
+
+        Wie in Allplans Modellzugriff: GetElements holt die Elemente als Python-Objekte,
+        ElementTransform verschiebt sie, ModifyElements schreibt sie an dieselbe Stelle der
+        Datenbank zurück (gleiches Element, gleiche Kennung). Danach wird am Umriss geprüft,
+        ob sie wirklich dort liegen.
+
+        Bis 1.2.0 wurde kopiert und das Original gelöscht – in Allplan war danach nichts mehr
+        da (17.12.2026). Darum hier nie DeleteElements."""
         v = self.abstand(punkt)
         if abs(v.X) < 1e-6 and abs(v.Y) < 1e-6:
             return True, "Lage: aus der Datei (Punkt = Anfasspunkt)"
-        kopien = AllplanBaseEle.CopyElements(doc, self.elemente, AllplanGeo.Point3D(), v,
-                                             AllplanGeo.Vector3D(0.0, 0.0, 1.0), 0.0, 1, ansicht)
-        if kopien is None or len(kopien) == 0:
-            return False, ("Ablegen fehlgeschlagen: Allplan hat keine Kopie angelegt. "
-                           "Die Elemente liegen an der Lage aus der Datei.")
-        AllplanBaseEle.DeleteElements(doc, self.elemente)
-        return True, f"Abgelegt: um {v.X / 1000:.3f} m in X und {v.Y / 1000:.3f} m in Y verschoben".replace(".", ",")
+        objekte = [o for o in (AllplanBaseEle.GetElements(self.elemente) or []) if o is not None]
+        if not objekte:
+            return False, ("Lage: aus der Datei – Allplan gibt diese Elemente nicht zum Verschieben heraus. "
+                           "Bitte mit Allplans „Verschieben“ ablegen.")
+        AllplanBaseEle.ElementTransform(v, 0.0, 0.0, 0.0, objekte)
+        AllplanBaseEle.ModifyElements(doc, objekte)
+        teil = "" if len(objekte) == len(self.elemente) else f" ({len(objekte)} von {len(self.elemente)} Elementen)"
+        weg = f"um {v.X / 1000:.3f} m in X und {v.Y / 1000:.3f} m in Y".replace(".", ",")
+        try:
+            neu = AllplanBaseEle.GetMinMaxBox(self.elemente)
+            soll_x, soll_y = self.kasten.Min.X + v.X, self.kasten.Min.Y + v.Y
+            if abs(neu.Min.X - soll_x) < 1.0 and abs(neu.Min.Y - soll_y) < 1.0:
+                return True, f"Abgelegt: {weg} verschoben{teil}"
+            if abs(neu.Min.X - self.kasten.Min.X) < 1.0 and abs(neu.Min.Y - self.kasten.Min.Y) < 1.0:
+                return False, (f"Lage: aus der Datei – Verschieben {weg} hat nicht gewirkt. "
+                               "Bitte mit Allplans „Verschieben“ ablegen.")
+        except Exception:
+            pass
+        return True, f"Verschoben {weg}{teil} – Lage nicht nachgeprüft, bitte ansehen"

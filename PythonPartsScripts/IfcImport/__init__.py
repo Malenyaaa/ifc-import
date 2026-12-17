@@ -55,11 +55,18 @@ def create_preview(_build_ele, _doc) -> CreateElementResult:
     return CreateElementResult()
 
 
-@mit_meldung
 def create_interactor(coord_input, _pyp_path, _global_str_table_service, build_ele_list,
                       build_ele_composite, control_props_list, _modify_uuid_list):
-    """Interaktor anlegen"""
-    return IfcImport(coord_input, build_ele_list, build_ele_composite, control_props_list)
+    """Interaktor anlegen.
+
+    Ohne Hülle (@mit_meldung): Das Framework zählt die Parameter dieser Funktion
+    (inspect.getfullargspec; 3, 7 oder sonst 8). Eine Hülle mit *args hat 0 und
+    bekäme die 8er-Fassung – TypeError, 17.12.2026 in Allplan gesehen."""
+    try:
+        return IfcImport(coord_input, build_ele_list, build_ele_composite, control_props_list)
+    except Exception:
+        melden()
+        raise
 
 
 class IfcImport(BaseInteractor):

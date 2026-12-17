@@ -5,7 +5,7 @@ Aufruf:  python -I -B allep_bauen.py             schreibt <Name>.allep neben die
 
 Das Paket ist ein ZIP mit install-config.yml und den Ordnern, wie sie in Allplans Usr liegen
 (Library, PythonPartsScripts, PythonPartsActionbar); Ziel ist USR, also ohne Adminrechte.
-Die .pyp wird hier erzeugt (Name und Palette an einer Stelle). Symbole: symbole_zeichnen.ps1.
+Die .pyp wird hier erzeugt (Name und Palette an einer Stelle). Symbole: symbole_aus_bild.ps1.
 
 Umbenennen: nur NAME ändern. UUID nie ändern – gleiche UUID heißt beim Installieren „Update“.
 """
@@ -142,7 +142,7 @@ def sammeln():
             if q.is_file():
                 inhalt[f"PythonPartsActionbar/{TEIL}/{q.name}"] = q
             elif not suf:
-                raise Fehler(f"fehlt: symbole/{q.name} (symbole_zeichnen.ps1 laufen lassen)")
+                raise Fehler(f"fehlt: symbole/{q.name} (symbole_aus_bild.ps1 laufen lassen)")
     kachel = sym / f"{TEIL}_kachel.png"
     if not kachel.is_file():
         raise Fehler(f"fehlt: symbole/{kachel.name}")

@@ -5,7 +5,8 @@ Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorge
 
 > Stand 1.0.0: gebaut, **in Allplan noch nicht getestet**.
 >
-> Inoffiziell, nicht von der ALLPLAN GmbH. Allplan ist eine Marke der ALLPLAN GmbH.
+> Inoffiziell, nicht von der ALLPLAN GmbH und nicht von buildingSMART. Allplan ist eine Marke der ALLPLAN GmbH;
+> IFC und das IFC-Logo sind eingetragene Marken der buildingSMART International Limited.
 
 ## Bedienung
 
@@ -22,7 +23,7 @@ Bei einem Python-Fehler erscheint eine Meldung, der volle Text steht in `%TEMP%\
 ```
 python -I -B allep_bauen.py            # schreibt IFC-Import.allep
 python -I -B allep_bauen.py --pruefen  # prüft nur
-powershell -ExecutionPolicy Bypass -File symbole_zeichnen.ps1   # Symbole neu zeichnen
+powershell -ExecutionPolicy Bypass -File symbole_aus_bild.ps1 -Vorlage <bild>   # Symbole aus einer Bildvorlage
 ```
 
 `allep_bauen.py` erzeugt die `.pyp` selbst und prüft, was Allplan 2027 still abstürzen lässt: `|` in einem Wert und einen `xs:schema`-Rahmen. Außerdem prüft es Beschriftungen über 30 Zeichen, Laufwerks- und Netzpfade sowie die Symbolgrößen.

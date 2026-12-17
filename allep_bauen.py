@@ -20,8 +20,8 @@ HIER = Path(__file__).resolve().parent
 
 NAME = {"de": "IFC Import", "en": "IFC Import"}    # Anzeigename (Werkzeug und Bereich der Actionbar)
 UUID = "a6472d97-a94e-4f62-a9dd-aa31e45320ca"      # einmal erzeugt, nie ändern
-VERSION = "1.1.0"                                 # 1.1: Haken „Geschosse aufteilen“
-PYP_VERSION = "1.1"
+VERSION = "1.2.0"                                 # 1.1: Haken „Geschosse aufteilen“, 1.2: am Mauspunkt ablegen
+PYP_VERSION = "1.2"
 DEVELOPER = "Malenya"
 TEIL = "IfcImport"                                # Ordner, .pyp, Symbole: alles heißt so
 DATEI = re.sub(r"[^A-Za-z0-9_-]+", "-", NAME["de"]).strip("-") + ".allep"
@@ -35,7 +35,7 @@ def pyp():
     titel = esc(NAME["de"])
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <Element>
-<Script><Name>{TEIL}.py</Name><Title>{titel}</Title><Version>{PYP_VERSION}</Version><ReadLastInput>True</ReadLastInput></Script>
+<Script><Name>{TEIL}.py</Name><Title>{titel}</Title><Version>{PYP_VERSION}</Version><Interactor>True</Interactor><ReadLastInput>True</ReadLastInput></Script>
 <Constants>
 <Constant><Name>IMPORTIEREN</Name><Value>1000</Value><ValueType>Integer</ValueType></Constant>
 </Constants>
@@ -45,6 +45,7 @@ def pyp():
 <Parameter><Name>Knopf</Name><Text>Wählen und importieren …</Text><EventId>1000</EventId><ValueType>Button</ValueType></Parameter>
 </Parameters></Parameter>
 <Parameter><Name>Geschosse</Name><Text>Geschosse aufteilen</Text><Value>False</Value><ValueType>CheckBox</ValueType></Parameter>
+<Parameter><Name>Ablegen</Name><Text>Am Mauspunkt ablegen</Text><Value>True</Value><ValueType>CheckBox</ValueType></Parameter>
 <Parameter><Name>LetzterZeile</Name><Text>Zuletzt</Text><Value> </Value><ValueTextDyn>Letzter</ValueTextDyn><ValueType>Text</ValueType><Visible>Letzter != ""</Visible></Parameter>
 <Parameter><Name>TeilbildExpander</Name><Text>Anderes Teilbild wählen</Text><Value>True</Value><ValueType>Expander</ValueType><Parameters>
 <Parameter><Name>Ziel</Name><Text>Teilbild</Text><Value>0</Value><ValueType>RadioButtonGroup</ValueType><Parameters>

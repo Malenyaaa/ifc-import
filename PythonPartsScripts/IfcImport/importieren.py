@@ -10,6 +10,7 @@ BasisExamples/ExportImport/IfcExportImport für 2027). Mit dem Haken
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass, field
 
 import NemAll_Python_BaseElements as AllplanBaseEle
 import NemAll_Python_IFW_ElementAdapter as AllplanEleAdapter
@@ -53,8 +54,8 @@ def palette_auffrischen(be):
 
 
 # ------------------------------------------------------------------ Import
-def _eine_datei(doc, nummer: int, pfad: str, geschosse: bool) -> int:
-    """Eine IFC importieren; Anzahl der Elemente, die Allplan zurückgibt.
+def _eine_datei(doc, nummer: int, pfad: str, geschosse: bool):
+    """Eine IFC importieren; die Elemente, die Allplan zurückgibt.
     geschosse: mit Bauwerksstruktur (Allplans Standard), sonst alles ohne Geschosse ins Teilbild"""
     dienst = AllplanBaseEle.ExportImportService()
     flags = getattr(AllplanBaseEle, "Ifc_ImportFlags", None)
@@ -63,53 +64,75 @@ def _eine_datei(doc, nummer: int, pfad: str, geschosse: bool) -> int:
         liste = dienst.ImportIFC(doc, nummer, pfad, "", art)
     else:                                       # ältere Fassung der Schnittstelle: nur drei Werte, keine Wahl
         liste = dienst.ImportIFC(doc, nummer, pfad)
-    return sum(1 for _ in liste) if liste is not None else 0
+    return list(liste) if liste is not None else []
 
 
-def _zahl(n: int) -> str:
+def zahl(n: int) -> str:
     return f"{n:,}".replace(",", ".")
 
 
-def starten(be, doc):
-    """Knopf in der Palette: Dateien wählen, dann eine nach der anderen importieren"""
+@dataclass
+class Ergebnis:
+    """Was ein Durchgang importiert hat"""
+    nummer: int
+    geschosse: bool
+    anzahl_dateien: int
+    gut: list = field(default_factory=list)        # (Name, Anzahl)
+    leer: list = field(default_factory=list)       # (Name, 0)
+    schlecht: list = field(default_factory=list)   # Text
+    elemente: list = field(default_factory=list)   # alle importierten Elemente
+
+    @property
+    def summe(self) -> int:
+        return sum(n for _, n in self.gut)
+
+
+def importieren(be, doc) -> Ergebnis | None:
+    """Knopf in der Palette: Dateien wählen, dann eine nach der anderen importieren.
+    None, wenn abgebrochen oder nichts zu tun war (dann ist schon alles gesagt)"""
     try:
         pfade = dateiwahl.waehlen()
     except dateiwahl.DialogFehler as f:
         meldung(str(f))
-        return
+        return None
     if not pfade:
-        return                                  # abgebrochen: nichts zu sagen
+        return None                             # abgebrochen: nichts zu sagen
 
     nummer = int(be.Ziel.value)
     if nummer not in geladene_nummern():
         meldung(f"Teilbild {nummer} ist nicht mehr geöffnet.\n\n"
                 "Bitte das Zielteilbild in der Palette neu wählen und noch einmal importieren.")
-        return
+        return None
 
-    geschosse = bool(be.Geschosse.value)
-    gut, leer, schlecht = [], [], []
+    erg = Ergebnis(nummer, bool(be.Geschosse.value), len(pfade))
     for pfad in pfade:
         name = os.path.basename(pfad)
         try:
-            n = _eine_datei(doc, nummer, pfad, geschosse)
+            elemente = _eine_datei(doc, nummer, pfad, erg.geschosse)
         except Exception as f:
-            schlecht.append(f"{name}: {f}")
+            erg.schlecht.append(f"{name}: {f}")
             continue
-        (gut if n else leer).append((name, n))
-
-    summe = sum(n for _, n in gut)
-    ziel = teilbild_name(nummer)
-    be.Letzter.value = (f"{len(gut)} von {len(pfade)} Dateien, {_zahl(summe)} Elemente"
+        (erg.gut if elemente else erg.leer).append((name, len(elemente)))
+        erg.elemente += elemente
+    be.Letzter.value = (f"{len(erg.gut)} von {len(pfade)} Dateien, {zahl(erg.summe)} Elemente"
                         .replace("|", "/"))
+    return erg
 
-    zeilen = [f"Ziel: Teilbild {ziel}", "Geschosse: " + ("aufgeteilt" if geschosse else "nicht aufgeteilt"), ""]
-    if gut:
-        zeilen.append(f"Importiert ({_zahl(summe)} Elemente):")
-        zeilen += [f"  {name} – {_zahl(n)}" for name, n in gut]
-    if leer:
-        zeilen += ["", "Keine Elemente angekommen:"] + [f"  {name}" for name, _ in leer]
+
+def berichten(erg: Ergebnis, ablage: str = ""):
+    """Abschlussmeldung; ablage: eine Zeile, wo die Elemente liegen"""
+    zeilen = [f"Ziel: Teilbild {teilbild_name(erg.nummer)}",
+              "Geschosse: " + ("aufgeteilt" if erg.geschosse else "nicht aufgeteilt")]
+    if ablage:
+        zeilen.append(ablage)
+    zeilen.append("")
+    if erg.gut:
+        zeilen.append(f"Importiert ({zahl(erg.summe)} Elemente):")
+        zeilen += [f"  {name} – {zahl(n)}" for name, n in erg.gut]
+    if erg.leer:
+        zeilen += ["", "Keine Elemente angekommen:"] + [f"  {name}" for name, _ in erg.leer]
         zeilen.append("  Die Datei ist leer, oder Allplan hat den Import abgelehnt"
                       " (zum Beispiel, weil das Teilbild nicht leer ist).")
-    if schlecht:
-        zeilen += ["", "Fehler:"] + [f"  {t}" for t in schlecht]
+    if erg.schlecht:
+        zeilen += ["", "Fehler:"] + [f"  {t}" for t in erg.schlecht]
     meldung("\n".join(zeilen))

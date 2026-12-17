@@ -3,7 +3,7 @@
 Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorgegeben ist das aktive –
 **ohne Geschossaufteilung**. Man muss vorher weder ein leeres Teilbild suchen noch Teilbilder abwählen.
 
-> Stand 1.1.0: gebaut, **in Allplan noch nicht getestet**.
+> Stand 1.2.0: gebaut, **in Allplan noch nicht getestet**.
 >
 > Inoffiziell, nicht von der ALLPLAN GmbH und nicht von buildingSMART. Allplan ist eine Marke der ALLPLAN GmbH;
 > IFC und das IFC-Logo sind eingetragene Marken der buildingSMART International Limited.
@@ -14,8 +14,9 @@ Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorge
 2. Werkzeug starten. In der Palette steht unter „Importieren in“ das Zielteilbild, unter „Anderes Teilbild wählen“ jedes geöffnete Teilbild.
 3. „Wählen und importieren …“ öffnet den Windows-Dialog. Mehrere Dateien auf einmal sind möglich, der letzte Ordner wird gemerkt (`%APPDATA%\IfcImport\letzter_ordner.txt`).
 4. Haken **„Geschosse aufteilen“** (Standard aus): an = mit Bauwerksstruktur wie Allplans Standard-Import; aus = alles ohne Geschosse ins gewählte Teilbild. Die Palette merkt sich die letzte Einstellung.
-5. Danach meldet das Plugin je Datei die Anzahl der Elemente, dazu leere oder abgelehnte Dateien und Fehler.
-6. ESC schließt die Palette. Gebaut wird nichts.
+5. Haken **„Am Mauspunkt ablegen“** (Standard an): Nach dem Import hängt die IFC als Vorschau am Mauszeiger. Gezeigt wird ein Kasten um alles, bis 300 Elemente auch die Geometrie. Anfasspunkt ist die Ecke unten links im Grundriss. Ein Klick legt die IFC ab. Verschoben wird nur in X und Y, die Höhen aus der IFC bleiben. ESC lässt sie an der Lage aus der Datei.
+6. Danach meldet das Plugin je Datei die Anzahl der Elemente, dazu leere oder abgelehnte Dateien und Fehler.
+7. ESC schließt die Palette. Gebaut wird nichts.
 
 Bei einem Python-Fehler erscheint eine Meldung, der volle Text steht in `%TEMP%\ifc_import_fehler.txt`.
 
@@ -43,6 +44,7 @@ Der Name steht nur in `NAME`. Die `UUID` darf sich nie ändern, denn gleiche UUI
 
 - Standard-PythonPart nach Allplans Beispiel `BasisExamples/ExportImport/IfcExportImport` (2027).
 - Import über `ExportImportService.ImportIFC(doc, teilbild, pfad, "", Ifc_ImportFlags.IfcImport_NoBuildingStructure)`. Fehlen die Flags (ältere Schnittstelle), wird mit drei Werten aufgerufen.
+- Ablegen: Die Schnittstelle kann vorhandene Elemente nicht verschieben. Deshalb `CopyElements` (eine Kopie um den Abstand), danach `DeleteElements` für das Original, aber nur, wenn die Kopie angekommen ist. Vorschau mit `GetMinMaxBox` und `DrawElementPreview`, Interaktor nach dem Beispiel `InteractorExamples/GeneralModification/CopyElements`.
 - Dateidialog: `comdlg32.GetOpenFileNameW` über ctypes. Allplans Palettendialog nimmt nur eine Datei.
 
 ## Offen (Test in Allplan)
@@ -51,6 +53,7 @@ Der Name steht nur in `NAME`. Die `UUID` darf sich nie ändern, denn gleiche UUI
 - Kommt ohne Haken wirklich alles in einem Teilbild an? Was macht Allplan mit Haken (neue Teilbilder je Geschoss)?
 - Welche Importeinstellungen gelten (Attribute, Layer)?
 - Geht ein passives Teilbild als Ziel?
+- Ablegen: Behalten die kopierten Elemente ihre IFC-Attribute und GUIDs? Ist die Vorschau bei großen Dateien flüssig?
 
 ## Lizenz
 

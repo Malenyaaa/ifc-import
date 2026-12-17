@@ -4,6 +4,8 @@ Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorge
 **ohne Geschossaufteilung**. Man muss vorher weder ein leeres Teilbild suchen noch Teilbilder abwählen.
 
 > Stand 1.0.0: gebaut, **in Allplan noch nicht getestet**.
+>
+> Inoffiziell, nicht von der ALLPLAN GmbH. Allplan ist eine Marke der ALLPLAN GmbH.
 
 ## Bedienung
 

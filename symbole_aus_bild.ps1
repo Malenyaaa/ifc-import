@@ -65,9 +65,9 @@ if ($Vorlage) {
 }
 if (-not (Test-Path $quelle)) { throw "Keine Vorlage: einmal mit -Vorlage <bild> aufrufen." }
 
-# ---------------------------------------------------------------- 2. Dunkle Vorlage: Pfeil weiss
+# ---------------------------------------------------------------- 2. Dunkle Vorlage: Pfeil hellgrau mit Schatten
 # Der Pfeil ist rot wie der rote Ring. Er ist die zusammenhaengende rote Flaeche, die unten links beginnt
-# (Saatpunkt: rotes Pixel in der linken Haelfte, unterhalb der Mitte); nur sie wird weiss, Alpha bleibt.
+# (Saatpunkt: rotes Pixel in der linken Haelfte, unterhalb der Mitte); nur sie wird umgefaerbt.
 $quelle_dunkel = Join-Path $ziel "IfcImport_vorlage_dark.png"
 $v = [System.Drawing.Bitmap]::FromFile($quelle)
 $n = $v.Width
@@ -90,18 +90,30 @@ $anzahl = 0
 while ($stapel.Count) {
     $k = $stapel.Pop(); $x = $k % $n; $y = [int][Math]::Floor($k / $n)
     $i = $y * $vs + 4 * $x
-    $vp[$i] = 255; $vp[$i + 1] = 255; $vp[$i + 2] = 255; $anzahl++
+    $anzahl++
     for ($dy = -1; $dy -le 1; $dy++) { for ($dx = -1; $dx -le 1; $dx++) {
         $xx = $x + $dx; $yy = $y + $dy
         if ($xx -lt 0 -or $yy -lt 0 -or $xx -ge $n -or $yy -ge $n) { continue }
         $kk = $yy * $n + $xx
         if (-not $gesehen[$kk] -and (Ist-Rot $xx $yy)) { $gesehen[$kk] = $true; $stapel.Push($kk) } } }
 }
+# Pfeil hellgrau (#e8e8e8) mit hartem Schatten unten rechts (4/5 px bei 175 px Vorlage, 60 % Schwarz)
+for ($k = 0; $k -lt $n * $n; $k++) {
+    if (-not $gesehen[$k]) { continue }
+    $xx = ($k % $n) + 4; $yy = [int][Math]::Floor($k / $n) + 5
+    if ($xx -lt $n -and $yy -lt $n -and -not $gesehen[$yy * $n + $xx]) {
+        $i = $yy * $vs + 4 * $xx; $vp[$i] = 0; $vp[$i + 1] = 0; $vp[$i + 2] = 0; $vp[$i + 3] = 150 }
+}
+for ($k = 0; $k -lt $n * $n; $k++) {
+    if (-not $gesehen[$k]) { continue }
+    $i = [int][Math]::Floor($k / $n) * $vs + 4 * ($k % $n)
+    $vp[$i] = 0xe8; $vp[$i + 1] = 0xe8; $vp[$i + 2] = 0xe8; $vp[$i + 3] = 255
+}
 $dunkel = New-Object System.Drawing.Bitmap $n, $n, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
 $dd = $dunkel.LockBits((New-Object System.Drawing.Rectangle 0, 0, $n, $n), [System.Drawing.Imaging.ImageLockMode]::WriteOnly, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
 [System.Runtime.InteropServices.Marshal]::Copy($vp, 0, $dd.Scan0, $vp.Length)
 $dunkel.UnlockBits($dd); $dunkel.Save($quelle_dunkel, [System.Drawing.Imaging.ImageFormat]::Png); $dunkel.Dispose()
-Write-Output "Pfeil weiss: $anzahl Pixel -> IfcImport_vorlage_dark.png"
+Write-Output "Pfeil hellgrau mit Schatten: $anzahl Pixel -> IfcImport_vorlage_dark.png"
 
 # ---------------------------------------------------------------- 3. Groessen
 function New-Groesse([int]$b, [int]$h, [double]$anteil, [string]$datei, [string]$von = $quelle) {
@@ -117,7 +129,7 @@ function New-Groesse([int]$b, [int]$h, [double]$anteil, [string]$datei, [string]
     $bmp.Save((Join-Path $ziel $datei), [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
     Write-Output "geschrieben: $datei"
 }
-# Dunkle Fassung (Actionbar im dunklen Farbschema): Pfeil weiss
+# Dunkle Fassung (Actionbar im dunklen Farbschema): Pfeil hellgrau mit Schatten
 New-Groesse 24 24 1.0 "IfcImport_24.png"
 New-Groesse 24 24 1.0 "IfcImport_24_dark.png" $quelle_dunkel
 New-Groesse 128 128 0.94 "IfcImport_128.png"

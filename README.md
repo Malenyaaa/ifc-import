@@ -3,7 +3,7 @@
 Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorgegeben ist das aktive –
 **ohne Geschossaufteilung**. Man muss vorher weder ein leeres Teilbild suchen noch Teilbilder abwählen.
 
-> Stand 1.0.0: gebaut, **in Allplan noch nicht getestet**.
+> Stand 1.1.0: gebaut, **in Allplan noch nicht getestet**.
 >
 > Inoffiziell, nicht von der ALLPLAN GmbH und nicht von buildingSMART. Allplan ist eine Marke der ALLPLAN GmbH;
 > IFC und das IFC-Logo sind eingetragene Marken der buildingSMART International Limited.
@@ -13,8 +13,9 @@ Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorge
 1. `IFC-Import.allep` in Allplan installieren. Es landet in Usr, Adminrechte sind nicht nötig. In der Actionbar erscheint der Bereich „IFC Import“.
 2. Werkzeug starten. In der Palette steht unter „Importieren in“ das Zielteilbild, unter „Anderes Teilbild wählen“ jedes geöffnete Teilbild.
 3. „Wählen und importieren …“ öffnet den Windows-Dialog. Mehrere Dateien auf einmal sind möglich, der letzte Ordner wird gemerkt (`%APPDATA%\IfcImport\letzter_ordner.txt`).
-4. Danach meldet das Plugin je Datei die Anzahl der Elemente, dazu leere oder abgelehnte Dateien und Fehler.
-5. ESC schließt die Palette. Gebaut wird nichts.
+4. Haken **„Geschosse aufteilen“** (Standard aus): an = mit Bauwerksstruktur wie Allplans Standard-Import; aus = alles ohne Geschosse ins gewählte Teilbild. Die Palette merkt sich die letzte Einstellung.
+5. Danach meldet das Plugin je Datei die Anzahl der Elemente, dazu leere oder abgelehnte Dateien und Fehler.
+6. ESC schließt die Palette. Gebaut wird nichts.
 
 Bei einem Python-Fehler erscheint eine Meldung, der volle Text steht in `%TEMP%\ifc_import_fehler.txt`.
 
@@ -29,6 +30,10 @@ powershell -ExecutionPolicy Bypass -File symbole_aus_bild.ps1 -Vorlage <bild>   
 `allep_bauen.py` erzeugt die `.pyp` selbst und prüft, was Allplan 2027 still abstürzen lässt: `|` in einem Wert und einen `xs:schema`-Rahmen. Außerdem prüft es Beschriftungen über 30 Zeichen, Laufwerks- und Netzpfade sowie die Symbolgrößen.
 Der Name steht nur in `NAME`. Die `UUID` darf sich nie ändern, denn gleiche UUID heißt beim Installieren „Update“.
 
+## Test
+
+`test/zwei_geschosse.ifc` (erzeugt von `test/test_ifc_erzeugen.py`): zwei Geschosse auf ±0,00 und +3,00 m, in jedem ein Quader 2,00 × 1,00 × 0,50 m (unten blau, oben türkis). Ohne Haken müssen beide Quader im gewählten Teilbild landen, mit Haken je Geschoss getrennt.
+
 ## Technik
 
 - Standard-PythonPart nach Allplans Beispiel `BasisExamples/ExportImport/IfcExportImport` (2027).
@@ -38,7 +43,7 @@ Der Name steht nur in `NAME`. Die `UUID` darf sich nie ändern, denn gleiche UUI
 ## Offen (Test in Allplan)
 
 - Geht der Import in ein Teilbild, in dem schon etwas liegt?
-- Kommt wirklich alles in einem Teilbild an?
+- Kommt ohne Haken wirklich alles in einem Teilbild an? Was macht Allplan mit Haken (neue Teilbilder je Geschoss)?
 - Welche Importeinstellungen gelten (Attribute, Layer)?
 - Geht ein passives Teilbild als Ziel?
 

@@ -1,10 +1,11 @@
 """IFC-Dateien in ein gewähltes Teilbild importieren, ohne Allplans Importdialog.
 
 Allplans Import verlangt leere Zielteilbilder und verteilt die Geschosse der IFC
-auf eigene Teilbilder. Hier geht alles in genau ein Teilbild, das in der Palette
+auf eigene Teilbilder. Hier geht alles in das Teilbild, das in der Palette
 gewählt ist (vorgegeben: das aktive), und ohne Bauwerksstruktur
 (Ifc_ImportFlags.IfcImport_NoBuildingStructure, wie im Allplan-Beispiel
-BasisExamples/ExportImport/IfcExportImport für 2027).
+BasisExamples/ExportImport/IfcExportImport für 2027). Mit dem Haken
+„Geschosse aufteilen“ gilt Allplans Standard (IfcImport_DefaultMode).
 """
 from __future__ import annotations
 
@@ -52,13 +53,15 @@ def palette_auffrischen(be):
 
 
 # ------------------------------------------------------------------ Import
-def _eine_datei(doc, nummer: int, pfad: str) -> int:
-    """Eine IFC importieren; Anzahl der Elemente, die Allplan zurückgibt"""
+def _eine_datei(doc, nummer: int, pfad: str, geschosse: bool) -> int:
+    """Eine IFC importieren; Anzahl der Elemente, die Allplan zurückgibt.
+    geschosse: mit Bauwerksstruktur (Allplans Standard), sonst alles ohne Geschosse ins Teilbild"""
     dienst = AllplanBaseEle.ExportImportService()
     flags = getattr(AllplanBaseEle, "Ifc_ImportFlags", None)
     if flags is not None:
-        liste = dienst.ImportIFC(doc, nummer, pfad, "", flags.IfcImport_NoBuildingStructure)
-    else:                                       # ältere Fassung der Schnittstelle: nur drei Werte
+        art = flags.IfcImport_DefaultMode if geschosse else flags.IfcImport_NoBuildingStructure
+        liste = dienst.ImportIFC(doc, nummer, pfad, "", art)
+    else:                                       # ältere Fassung der Schnittstelle: nur drei Werte, keine Wahl
         liste = dienst.ImportIFC(doc, nummer, pfad)
     return sum(1 for _ in liste) if liste is not None else 0
 
@@ -83,11 +86,12 @@ def starten(be, doc):
                 "Bitte das Zielteilbild in der Palette neu wählen und noch einmal importieren.")
         return
 
+    geschosse = bool(be.Geschosse.value)
     gut, leer, schlecht = [], [], []
     for pfad in pfade:
         name = os.path.basename(pfad)
         try:
-            n = _eine_datei(doc, nummer, pfad)
+            n = _eine_datei(doc, nummer, pfad, geschosse)
         except Exception as f:
             schlecht.append(f"{name}: {f}")
             continue
@@ -98,7 +102,7 @@ def starten(be, doc):
     be.Letzter.value = (f"{len(gut)} von {len(pfade)} Dateien, {_zahl(summe)} Elemente"
                         .replace("|", "/"))
 
-    zeilen = [f"Ziel: Teilbild {ziel}", ""]
+    zeilen = [f"Ziel: Teilbild {ziel}", "Geschosse: " + ("aufgeteilt" if geschosse else "nicht aufgeteilt"), ""]
     if gut:
         zeilen.append(f"Importiert ({_zahl(summe)} Elemente):")
         zeilen += [f"  {name} – {_zahl(n)}" for name, n in gut]

@@ -149,7 +149,8 @@ class IfcImport(BaseInteractor):
             self.ablage.zeichnen(doc, punkt)
             return True
         gelungen, zeile = self.ablage.ablegen(doc, punkt, self.coord_input.GetViewWorldProjection())
-        self._ablage_beenden(zeile)
+        spur = self.ablage.spur
+        self._ablage_beenden("\n".join([zeile, ""] + spur) if spur else zeile)
         return True
 
     @mit_meldung

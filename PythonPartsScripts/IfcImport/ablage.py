@@ -27,6 +27,7 @@ class Ablage:
 
     def __init__(self, elemente: list):
         self.elemente = AllplanEleAdapter.BaseElementAdapterList(elemente)
+        self.spur: list[str] = []
         self.kasten = AllplanBaseEle.GetMinMaxBox(self.elemente)
         mi = self.kasten.Min
         self.anfass = AllplanGeo.Point3D(mi.X, mi.Y, mi.Z)
@@ -76,11 +77,29 @@ class Ablage:
     # ------------------------------------------------------------ Verschieben
     def _drehen(self, doc, ansicht, x: float, y: float):
         """Alle Elemente um 180° um (x, y) im Grundriss drehen – an Ort und Stelle, ohne Kopie"""
+        # Winkel in GRAD: mit math.pi drehte Allplan 2027 um 3,14° (Spur vom 17.12.2026)
         pkt = AllplanGeo.Point2D(x, y)
         try:
-            AllplanBaseEle.RotateElements(doc, self.elemente, pkt, math.pi, ansicht)
+            AllplanBaseEle.RotateElements(doc, self.elemente, pkt, 180.0, ansicht)
         except TypeError:                       # falls die Schnittstelle einen Winkel als Angle will
             AllplanBaseEle.RotateElements(doc, self.elemente, pkt, AllplanGeo.Angle(math.pi), ansicht)
+
+    def _umriss(self) -> str:
+        try:
+            k = AllplanBaseEle.GetMinMaxBox(self.elemente)
+            return f"({k.Min.X:.0f}/{k.Min.Y:.0f}/{k.Min.Z:.0f})–({k.Max.X:.0f}/{k.Max.Y:.0f}/{k.Max.Z:.0f})"
+        except Exception as f:
+            return f"Fehler {type(f).__name__}: {f}"
+
+    def _arten(self) -> str:
+        arten = {}
+        for e in self.elemente:
+            try:
+                n = e.GetElementAdapterType().GetTypeName()
+            except Exception as f:
+                n = f"? {type(f).__name__}"
+            arten[n] = arten.get(n, 0) + 1
+        return ", ".join(f"{k} ×{v}" for k, v in arten.items())
 
     def _liegt(self, x: float, y: float) -> bool:
         """Liegt die Ecke unten links des Umrisses bei (x, y)? (1 mm Toleranz)"""
@@ -107,10 +126,17 @@ class Ablage:
         bx, by = ax + v.X / 2, ay + v.Y / 2
         weg = f"um {v.X / 1000:.3f} m in X und {v.Y / 1000:.3f} m in Y".replace(".", ",")
         mi, ma = self.kasten.Min, self.kasten.Max
-        self._drehen(doc, ansicht, ax, ay)
-        self._drehen(doc, ansicht, bx, by)
+        self.spur = [f"Spur – Elemente: {self._arten()}", f"Umriss vorher: {self._umriss()}",
+                     f"Drehpunkte: A ({ax:.0f}/{ay:.0f}), B ({bx:.0f}/{by:.0f})"]
+        for name, (x, y) in (("1", (ax, ay)), ("2", (bx, by))):
+            try:
+                self._drehen(doc, ansicht, x, y)
+                self.spur.append(f"Drehung {name}: ok, Umriss {self._umriss()}")
+            except Exception as f:
+                self.spur.append(f"Drehung {name}: Fehler {type(f).__name__}: {f}")
         try:
             if self._liegt(mi.X + v.X, mi.Y + v.Y):
+                self.spur = []                  # Spur nur, wenn etwas schiefging
                 return True, f"Abgelegt: {weg} verschoben"
             if self._liegt(mi.X, mi.Y):
                 return False, (f"Lage: aus der Datei – Verschieben {weg} hat nicht gewirkt. "
@@ -119,6 +145,6 @@ class Ablage:
                 self._drehen(doc, ansicht, ax, ay)
                 return False, ("Lage: aus der Datei – Verschieben ging nur halb und wurde zurückgedreht. "
                                "Bitte prüfen und mit Allplans „Verschieben“ ablegen.")
-        except Exception:
-            pass
+        except Exception as f:
+            self.spur.append(f"Prüfung: Fehler {type(f).__name__}: {f}")
         return True, f"Verschoben {weg} – Lage nicht nachgeprüft, bitte ansehen"

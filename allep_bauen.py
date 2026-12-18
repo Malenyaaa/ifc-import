@@ -25,7 +25,7 @@ HIER = Path(__file__).resolve().parent
 
 NAME = {"de": "IFC Import", "en": "IFC Import"}    # Anzeigename (Werkzeug und Bereich der Actionbar)
 UUID = "a6472d97-a94e-4f62-a9dd-aa31e45320ca"      # einmal erzeugt, nie ändern
-VERSION = "1.3.0"                                 # 1.1: Haken „Geschosse aufteilen“, 1.2: am Mauspunkt ablegen, 1.2.1–1.2.3: Ablegen ohne Löschen (zwei 180°-Drehungen, Winkel in Grad), 1.3: Warnung bei echten Koordinaten
+VERSION = "1.3.1"                                 # 1.1: Haken „Geschosse aufteilen“, 1.2: am Mauspunkt ablegen, 1.2.1–1.2.3: Ablegen ohne Löschen (zwei 180°-Drehungen, Winkel in Grad), 1.3: Warnung bei echten Koordinaten, 1.3.1: übrige Teilbilder nach dem Import wieder geladen
 PYP_VERSION = "1.3"
 DEVELOPER = "Malenya"
 TEIL = "IfcImport"                                # Ordner, .pyp, Symbole: alles heißt so

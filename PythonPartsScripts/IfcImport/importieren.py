@@ -27,6 +27,41 @@ def geladene_nummern() -> list[int]:
     return [int(nummer) for nummer, _ in AllplanBaseEle.DrawingFileService().GetFileState()]
 
 
+def teilbilder_merken() -> list[tuple[int, object]]:
+    """Ladezustand aller geöffneten Teilbilder vor dem Import (ImportIFC schaltet die übrigen ab)"""
+    try:
+        return [(int(n), zustand) for n, zustand in AllplanBaseEle.DrawingFileService().GetFileState()]
+    except Exception:                            # nie den Import verhindern
+        return []
+
+
+def teilbilder_herstellen(doc, vorher: list[tuple[int, object]], ziel: int) -> list[int]:
+    """Teilbilder, die der Import abgeschaltet oder herabgestuft hat, wieder so laden wie vorher.
+    Das Zielteilbild bleibt, wie Allplan es nach dem Import gesetzt hat. Ein anderes Teilbild,
+    das vorher aktiv war, kommt aktiv in den Hintergrund (nur eines kann aktiv sein).
+    Gibt die Nummern zurück, die sich nicht wieder laden ließen."""
+    if not vorher:
+        return []
+    ladestand = AllplanBaseEle.DrawingFileLoadState
+    dienst = AllplanBaseEle.DrawingFileService()
+    try:
+        jetzt = {int(n): zustand for n, zustand in dienst.GetFileState()}
+    except Exception:
+        jetzt = {}
+    fehlgeschlagen = []
+    for n, zustand in vorher:
+        if n == ziel:
+            continue
+        soll = ladestand.ActiveBackground if zustand == ladestand.ActiveForeground else zustand
+        if jetzt.get(n) == soll:
+            continue
+        try:
+            dienst.LoadFile(doc, n, soll)
+        except Exception:
+            fehlgeschlagen.append(n)
+    return fehlgeschlagen
+
+
 def aktive_nummer() -> int:
     return int(AllplanBaseEle.DrawingFileService.GetActiveFileNumber())
 
@@ -120,6 +155,7 @@ def importieren(be, doc) -> Ergebnis | None:
         return None
 
     erg = Ergebnis(nummer, bool(be.Geschosse.value), len(pfade))
+    vorher = teilbilder_merken()
     for pfad in pfade:
         name = os.path.basename(pfad)
         try:
@@ -131,6 +167,9 @@ def importieren(be, doc) -> Ergebnis | None:
         erg.elemente += elemente
         if elemente and georeferenziert(pfad):
             erg.georef.append(name)
+    nicht_geladen = teilbilder_herstellen(doc, vorher, nummer)
+    if nicht_geladen:
+        erg.schlecht.append("Teilbilder nicht wieder geladen: " + ", ".join(str(n) for n in nicht_geladen))
     be.Letzter.value = (f"{len(erg.gut)} von {len(pfade)} Dateien, {zahl(erg.summe)} Elemente"
                         .replace("|", "/"))
     return erg

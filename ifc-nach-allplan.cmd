@@ -13,6 +13,7 @@ rem   Zeile 2  Std-Ordner, z. B.  \\server\allplan_daten_2027\Std   (fuer Std no
 rem Fehlt die Datei, fragt das Skript nach dem Usr-Ordner und legt sie an.
 rem Ohne "Std" wird Std NIE veraendert: Ist IFC Import dort installiert, bricht das Skript ab.
 rem Angefasst werden nur die drei Ordner IfcImport (Library, PythonPartsScripts, PythonPartsActionbar).
+rem Std bricht ab, solange IFC Import in Usr als Plugin angemeldet ist (AllepPlugins\<UUID>.npd).
 rem Allplan bitte vorher schliessen und danach neu starten.
 
 setlocal EnableDelayedExpansion
@@ -70,6 +71,21 @@ if "%MODUS%"=="Std" (
 if not exist "%ZIEL%\" (
     echo Ordner nicht erreichbar: %ZIEL%
     echo Pfad in allplan-pfad.txt pruefen.
+    pause
+    exit /b 1
+)
+
+rem Std: Ist IFC Import noch per Paket in deinem Usr angemeldet (Plugin-Manager), darf die Usr-Kopie
+rem nicht geloescht werden - die Anmeldung zeigte sonst ins Leere: Fehler beim Start, und das Deinstallieren
+rem im Plugin-Manager laesst Allplan abstuerzen. Erst deinstallieren, dann das Std-Paket installieren.
+set "NPD=%USR%\PythonPartsActionbar\AllepPlugins\a6472d97a94e4f62a9ddaa31e45320ca.npd"
+if "%MODUS%"=="Std" if exist "%NPD%" (
+    echo IFC Import ist in deinem Usr als Plugin angemeldet:
+    echo   %NPD%
+    echo Abgebrochen, nichts geaendert. Erst in Allplan im Plugin-Manager IFC Import deinstallieren,
+    echo dann IFC-Import_Std.allep ins Allplan-Fenster ziehen ^(installiert und meldet in Std an^).
+    echo Stuerzt das Deinstallieren ab, weil die Usr-Dateien schon fehlen: Allplan schliessen und
+    echo die oben genannte .npd-Datei von Hand loeschen.
     pause
     exit /b 1
 )

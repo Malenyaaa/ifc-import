@@ -3,7 +3,7 @@
 Allplan-2027-Plugin: importiert IFC-Dateien **direkt in ein Teilbild** – vorgegeben ist das aktive –
 **ohne Geschossaufteilung**. Man muss vorher weder ein leeres Teilbild suchen noch Teilbilder abwählen.
 
-> Stand 1.3.1 (Warnung bei echten Koordinaten und das Wiederladen der übrigen Teilbilder nach dem Import noch ungetestet); bis 1.2.3 in Allplan 2027 getestet: Installation, Import ohne Geschosse, Import in ein Teilbild, in dem schon etwas liegt, Vorschau am Mauszeiger, Ablegen. Noch nicht geprüft: siehe „Offen“.
+> Stand 1.3.2 (Warnung bei echten Koordinaten und das Wiederladen der übrigen Teilbilder nach dem Import noch ungetestet); bis 1.2.3 in Allplan 2027 getestet: Installation, Import ohne Geschosse, Import in ein Teilbild, in dem schon etwas liegt, Vorschau am Mauszeiger, Ablegen. Noch nicht geprüft: siehe „Offen“.
 >
 > Inoffiziell, nicht von der ALLPLAN GmbH und nicht von buildingSMART. Allplan ist eine Marke der ALLPLAN GmbH;
 > IFC und das IFC-Logo sind eingetragene Marken der buildingSMART International Limited.

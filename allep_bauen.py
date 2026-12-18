@@ -25,7 +25,7 @@ HIER = Path(__file__).resolve().parent
 
 NAME = {"de": "IFC Import", "en": "IFC Import"}    # Anzeigename (Werkzeug und Bereich der Actionbar)
 UUID = "a6472d97-a94e-4f62-a9dd-aa31e45320ca"      # einmal erzeugt, nie ändern
-VERSION = "1.3.1"                                 # 1.1: Haken „Geschosse aufteilen“, 1.2: am Mauspunkt ablegen, 1.2.1–1.2.3: Ablegen ohne Löschen (zwei 180°-Drehungen, Winkel in Grad), 1.3: Warnung bei echten Koordinaten, 1.3.1: übrige Teilbilder nach dem Import wieder geladen
+VERSION = "1.3.2"                                 # 1.1: Haken „Geschosse aufteilen“, 1.2: am Mauspunkt ablegen, 1.2.1–1.2.3: Ablegen ohne Löschen (zwei 180°-Drehungen, Winkel in Grad), 1.3: Warnung bei echten Koordinaten, 1.3.1: übrige Teilbilder nach dem Import wieder geladen, 1.3.2: „Anderes Teilbild wählen“ aufgeklappt
 PYP_VERSION = "1.3"
 DEVELOPER = "Malenya"
 TEIL = "IfcImport"                                # Ordner, .pyp, Symbole: alles heißt so
@@ -54,7 +54,7 @@ def pyp():
 <Parameter><Name>Geschosse</Name><Text>Geschosse aufteilen</Text><Value>False</Value><ValueType>CheckBox</ValueType></Parameter>
 <Parameter><Name>Ablegen</Name><Text>Am Mauspunkt ablegen</Text><Value>True</Value><ValueType>CheckBox</ValueType></Parameter>
 <Parameter><Name>LetzterZeile</Name><Text>Zuletzt</Text><Value> </Value><ValueTextDyn>Letzter</ValueTextDyn><ValueType>Text</ValueType><Visible>Letzter != ""</Visible></Parameter>
-<Parameter><Name>TeilbildExpander</Name><Text>Anderes Teilbild wählen</Text><Value>True</Value><ValueType>Expander</ValueType><Parameters>
+<Parameter><Name>TeilbildExpander</Name><Text>Anderes Teilbild wählen</Text><Value>False</Value><ValueType>Expander</ValueType><Parameters>
 <Parameter><Name>Ziel</Name><Text>Teilbild</Text><Value>0</Value><ValueType>RadioButtonGroup</ValueType><Parameters>
 <Parameter><Name>ZielListe</Name><Text>Teilbild</Text><Value>[_]</Value><ValueType>namedtuple(DisplayText,RadioButton)</ValueType><NamedTuple><TypeName>ZielListe</TypeName><FieldNames>Name,Nummer</FieldNames></NamedTuple></Parameter>
 </Parameters></Parameter>

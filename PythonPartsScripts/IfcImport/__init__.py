@@ -3,9 +3,11 @@
 Interaktor nach dem Muster von Allplans Beispiel InteractorExamples/GeneralModification/
 CopyElements (2027, nur Palette und Punkteingabe, kopiert wird nichts): Die Palette zeigt Zielteilbild, Haken und einen Knopf. Der Knopf öffnet den
 Windows-Dialog und importiert die gewählten Dateien (importieren.py). Ist „Am
-Mauspunkt ablegen“ an, hängen die importierten Elemente danach als Vorschau am
+Mauspunkt ablegen“ an, hängen die neu importierten Elemente danach als Vorschau am
 Mauszeiger, ein Klick legt sie ab (ablage.py), ESC lässt sie an der Lage aus der
-Datei. ESC ohne laufende Ablage schließt die Palette.
+Datei. Mehrere Dateien werden einzeln abgelegt, eine nach der anderen; ESC lässt
+die laufende und alle restlichen an der Lage aus der Datei. ESC ohne laufende
+Ablage schließt die Palette.
 """
 from __future__ import annotations
 
@@ -78,8 +80,6 @@ class IfcImport(BaseInteractor):
         self.build_ele_list = build_ele_list
         self.build_ele = build_ele_list[0]
         self.ablage: Ablage | None = None
-        self.ergebnis = None
-        self.punkt = None
         palette_auffrischen(self.build_ele)
         self.palette_service = BuildingElementPaletteService(build_ele_list, build_ele_composite,
                                                              self.build_ele.script_name,
@@ -93,43 +93,68 @@ class IfcImport(BaseInteractor):
         self.ablage = None
         self.ergebnis = None
         self.punkt = None
+        self.datei = None                       # Datei, die gerade an der Maus hängt
+        self.warteschlange = []                 # Dateien, die danach noch abgelegt werden
+        self.zeilen = []                        # je Datei: wo sie liegt (für die Abschlussmeldung)
+        self.gesamt = 0
+        self.stelle = 0
         self.coord_input.InitFirstPointInput(AllplanIFW.InputStringConvert(LEERLAUF))
 
-    def _ablage_beginnen(self, erg):
-        try:
-            self.ablage = Ablage(erg.elemente)
-        except Exception as f:
-            berichten(erg, f"Lage: aus der Datei (Ablegen ging nicht: {f})")
-            self._leerlauf()
-            return
-        if not self._trotz_koordinaten_ablegen(erg):
-            berichten(erg, "Lage: aus der Datei (echte Koordinaten behalten)")
-            self._leerlauf()
-            return
+    def _ablagen_beginnen(self, erg):
+        """Jede importierte Datei einzeln ablegen, eine nach der anderen (Reihenfolge der Wahl)"""
+        self._leerlauf()
         self.ergebnis = erg
-        self.punkt = None
-        self.coord_input.InitFirstPointInput(AllplanIFW.InputStringConvert(ABLAGE))
+        self.warteschlange = list(erg.dateien)
+        self.gesamt = len(self.warteschlange)
+        self._naechste_ablage()
 
-    def _trotz_koordinaten_ablegen(self, erg) -> bool:
+    def _vor(self, name: str) -> str:
+        """Name der Datei vor ihrer Zeile, sobald mehr als eine abgelegt wird"""
+        return f"{name}: " if self.gesamt > 1 else ""
+
+    def _naechste_ablage(self):
+        """Nächste Datei an die Maus hängen; keine mehr: Abschlussmeldung"""
+        while self.warteschlange:
+            datei = self.warteschlange.pop(0)
+            self.stelle += 1
+            try:
+                ablage = Ablage(datei.elemente)
+            except Exception as f:
+                self.zeilen.append(f"{self._vor(datei.name)}Lage: aus der Datei (Ablegen ging nicht: {f})")
+                continue
+            if not self._trotz_koordinaten_ablegen(datei, ablage):
+                self.zeilen.append(f"{self._vor(datei.name)}Lage: aus der Datei (echte Koordinaten behalten)")
+                continue
+            self.ablage = ablage
+            self.datei = datei
+            self.punkt = None
+            text = (f"Datei {self.stelle} von {self.gesamt}: {datei.name} – {ABLAGE}" if self.gesamt > 1
+                    else ABLAGE)
+            self.coord_input.InitFirstPointInput(AllplanIFW.InputStringConvert(text))
+            return
+        self._ablagen_beenden()
+
+    def _trotz_koordinaten_ablegen(self, datei, ablage) -> bool:
         """Kleine Warnung: IFC mit Georeferenz oder weit vom Nullpunkt soll meist an ihren Koordinaten bleiben"""
         gruende = []
-        if erg.georef:
-            gruende.append("Georeferenz in: " + ", ".join(erg.georef))
-        if self.ablage.weit_weg():
+        if datei.georef:
+            gruende.append("Georeferenz in der Datei")
+        if ablage.weit_weg():
             gruende.append("Lage mehr als 10 km vom Nullpunkt (vermutlich Landeskoordinaten)")
         if not gruende:
             return True
-        return frage("Die IFC hat wahrscheinlich echte Koordinaten:\n  " + "\n  ".join(gruende)
+        kopf = f"Datei {self.stelle} von {self.gesamt}: {datei.name}\n\n" if self.gesamt > 1 else f"{datei.name}\n\n"
+        return frage(kopf + "Die IFC hat wahrscheinlich echte Koordinaten:\n  " + "\n  ".join(gruende)
                      + "\n\nBeim Ablegen am Mauspunkt bleibt sie nicht an diesen Koordinaten.\n"
                        "Trotzdem am Mauspunkt ablegen?\n\n"
                        "Ja = ablegen    Nein = an den Koordinaten lassen")
 
-    def _ablage_beenden(self, zeile: str):
-        erg = self.ergebnis
+    def _ablagen_beenden(self):
+        erg, zeilen = self.ergebnis, self.zeilen
         self._leerlauf()
         self.palette_service.update_palette(-1, True)
         if erg is not None:
-            berichten(erg, zeile)
+            berichten(erg, "\n".join(zeilen))
 
     # ------------------------------------------------------------ Palette
     @mit_meldung
@@ -150,8 +175,8 @@ class IfcImport(BaseInteractor):
         self.palette_service.update_palette(-1, True)
         if erg is None:
             return
-        if self.build_ele.Ablegen.value and erg.elemente:
-            self._ablage_beginnen(erg)
+        if self.build_ele.Ablegen.value and erg.dateien:
+            self._ablagen_beginnen(erg)
         else:
             berichten(erg, "Lage: aus der Datei")
 
@@ -166,9 +191,13 @@ class IfcImport(BaseInteractor):
         if self.coord_input.IsMouseMove(mouse_msg):
             self.ablage.zeichnen(doc, punkt)
             return True
-        gelungen, zeile = self.ablage.ablegen(doc, punkt, self.coord_input.GetViewWorldProjection())
-        spur = self.ablage.spur
-        self._ablage_beenden("\n".join([zeile, ""] + spur) if spur else zeile)
+        _gelungen, zeile = self.ablage.ablegen(doc, punkt, self.coord_input.GetViewWorldProjection())
+        self.zeilen.append(self._vor(self.datei.name) + zeile)
+        if self.ablage.spur:
+            self.zeilen += [""] + self.ablage.spur + [""]
+        self.ablage = None
+        self.datei = None
+        self._naechste_ablage()
         return True
 
     @mit_meldung
@@ -184,9 +213,17 @@ class IfcImport(BaseInteractor):
 
     @mit_meldung
     def on_cancel_function(self) -> bool:
-        """ESC: laufende Ablage beenden (Lage aus der Datei), sonst Palette schließen"""
+        """ESC: laufende Ablage beenden – diese und alle noch wartenden Dateien bleiben an der Lage
+        aus der Datei, schon abgelegte bleiben, wo sie sind. Ohne Ablage: Palette schließen"""
         if self.ablage is not None:
-            self._ablage_beenden("Lage: aus der Datei (Ablegen mit ESC beendet)")
+            rest = [self.datei] + self.warteschlange
+            for datei in rest:
+                self.zeilen.append(f"{self._vor(datei.name)}Lage: aus der Datei (ESC)")
+            if self.gesamt > 1:
+                self.zeilen.append(f"Ablegen mit ESC beendet: {len(rest)} von {self.gesamt} Dateien "
+                                   "an der Lage aus der Datei.")
+            self.warteschlange = []
+            self._ablagen_beenden()
             return False
         self.palette_service.close_palette()
         return True

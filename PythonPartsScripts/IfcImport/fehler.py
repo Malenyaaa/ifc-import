@@ -52,6 +52,26 @@ def melden():
         pass
 
 
+SPUR_DATEI = "ifc_import_spur.txt"   # im Temp-Ordner; wächst je Import um ein paar Zeilen
+SPUR_HOECHSTENS = 512 * 1024         # größer: neu anfangen
+
+
+def spur_schreiben(zeilen: list[str]) -> str:
+    """Diagnosezeilen mit Uhrzeit an %TEMP%\\ifc_import_spur.txt anhängen; der Pfad, oder "" wenn es nicht ging"""
+    if not zeilen:
+        return ""
+    try:
+        import datetime
+        datei = os.path.join(tempfile.gettempdir(), SPUR_DATEI)
+        art = "w" if os.path.isfile(datei) and os.path.getsize(datei) > SPUR_HOECHSTENS else "a"
+        zeit = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with open(datei, art, encoding="utf-8") as f:
+            f.writelines(f"{zeit}  {z}\n" for z in zeilen)
+        return datei
+    except Exception:
+        return ""
+
+
 def mit_meldung(funktion):
     """Fehler in der Funktion melden und weiterreichen"""
 
